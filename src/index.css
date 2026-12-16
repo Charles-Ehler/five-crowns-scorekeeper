@@ -192,9 +192,10 @@ html[data-stage="star"] .btn-stage { background: var(--color-ink); color: #fff; 
 
 /* A game's flag, edged like a card so a stripe never melts into the room. */
 .flag { display: grid; width: 100%; grid-template-columns: repeat(11, minmax(0, 1fr)); overflow: hidden; border-radius: 0.3rem; }
-.flag > span { background: var(--sunk); }
+.flag > span { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.3rem; background: var(--sunk); color: var(--fg); font-weight: 800; line-height: 1; }
 .flag > span:not(:last-child) { margin-right: -1px; } /* no hairline between two of the same color */
 .edge { box-shadow: 0 0 0 3px var(--color-stock), 0 0 0 4px rgb(30 21 38 / 0.18); }
+.edge-thin { box-shadow: 0 0 0 2px var(--color-stock), 0 0 0 3px rgb(30 21 38 / 0.18); }
 .rail { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); border-radius: 0.3rem; background: var(--shade); box-shadow: 0 0 0 3px var(--color-stock); }
 .rail .now > * { transform: scale(1.12, 1.22); border-radius: 0.3rem; background: var(--color-stock); color: var(--color-ink); box-shadow: 0 3px 8px rgb(30 21 38 / 0.35); }
 

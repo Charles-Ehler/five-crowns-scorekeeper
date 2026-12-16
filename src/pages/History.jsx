@@ -4,14 +4,14 @@ import { ChevronRight } from 'lucide-react';
 import Avatar from '../components/Avatar.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Flag from '../components/Flag.jsx';
+import FlagKey from '../components/FlagKey.jsx';
 import Loading, { Trouble } from '../components/Loading.jsx';
-import Pip from '../components/Pip.jsx';
 import { useGames } from '../hooks/useLive.js';
 import { useStage } from '../hooks/useStage.js';
 import { TOTAL_ROUNDS, wildRankWordForRound } from '../lib/fiveCrowns.js';
 import { formatDate, listNames, summarizeGame } from '../lib/gameSummary.js';
 import { playerKey } from '../lib/stats.js';
-import { colorForName, colorVar, onColorVar, seatColors, suitForRound } from '../lib/suits.js';
+import { colorForName, colorVar, onColorVar, suitForRound } from '../lib/suits.js';
 
 function Unfinished({ game }) {
   const suit = suitForRound(game.currentRound);
@@ -32,8 +32,7 @@ function Unfinished({ game }) {
 }
 
 function GameRow({ game, highlight }) {
-  const { ranked, winners, margin } = summarizeGame(game);
-  const colors = seatColors(game.players);
+  const { winners, margin } = summarizeGame(game);
   const names = listNames(winners.map((w) => w.player.name));
   return (
     <li>
@@ -45,14 +44,7 @@ function GameRow({ game, highlight }) {
           </span>
           <span className="shrink-0 font-semibold text-soft">{formatDate(game.createdAt, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
         </span>
-        <span className="mt-1 flex flex-wrap gap-x-3.5 gap-y-0.5">
-          {ranked.map((r) => (
-            <span key={r.player.id} className={`inline-flex items-center gap-1 ${playerKey(r.player.name) === highlight ? 'font-extrabold' : ''}`}>
-              <Pip suit={colors[r.player.id]} className="h-3.5 w-3.5" style={{ color: `var(--tone-${colors[r.player.id]})` }} />
-              {r.player.name} {r.total}
-            </span>
-          ))}
-        </span>
+        <FlagKey game={game} highlight={highlight} className="mt-2" />
       </Link>
     </li>
   );

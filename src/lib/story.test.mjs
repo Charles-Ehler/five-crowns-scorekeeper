@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { flagOf, tableTalk } from './story.js';
+import { flagOf, tableTalk, timesOut } from './story.js';
 
 const players = [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Bo' }, { id: 'c', name: 'Cy' }];
 // hand(3, 'b', 5, 0, 9): hand 3, Bo went out.
@@ -12,6 +12,10 @@ test('a flag only shows who was recorded as going out', () => {
   assert.equal(flag[0], null); // lowest score is not the same as going out
   assert.equal(flag[1].name, 'Bo');
   assert.equal(flag[2], null);
+});
+
+test('counts hands gone out, skipping ones nobody was marked for', () => {
+  assert.deepEqual(timesOut({ players, rounds: [hand(1, 'b', 5, 0, 9), hand(2, null, 0, 4, 4), hand(3, 'b', 5, 0, 9), hand(4, 'a', 0, 1, 2)] }), { a: 1, b: 2, c: 0 });
 });
 
 test('table talk says the one true thing about the last hand', () => {

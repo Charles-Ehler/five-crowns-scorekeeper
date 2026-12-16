@@ -16,6 +16,12 @@ export function flagOf({ players, rounds }) {
   });
 }
 
+// How many hands each player went out, by player id.
+export function timesOut({ players, rounds }) {
+  const outs = rounds.map((r) => wentOutIn(r, players)?.id);
+  return Object.fromEntries(players.map((p) => [p.id, outs.filter((id) => id === p.id).length]));
+}
+
 function leaders(players, rounds) {
   const totals = computeTotals(players, rounds);
   const low = Math.min(...Object.values(totals));

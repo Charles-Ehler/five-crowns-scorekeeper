@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Pause, Play, Trash2 } from 'lucide-react';
 import CourtCard from '../components/CourtCard.jsx';
 import Flag from '../components/Flag.jsx';
+import FlagKey from '../components/FlagKey.jsx';
 import FinalTable from '../components/FinalTable.jsx';
 import Loading, { Trouble } from '../components/Loading.jsx';
 import RaceChart from '../components/RaceChart.jsx';
@@ -136,6 +137,7 @@ export default function GameDetail() {
         </div>
       </header>
       {game.rounds.length > 0 && <div className="edge flex rounded-[0.3rem]"><Flag game={game} className="h-20 md:h-28" /></div>}
+      {game.rounds.length > 0 && <FlagKey game={game} className="max-w-xl text-lg" />}
       {done ? <ShareResultButton game={game} className="btn btn-stage" /> : <Link to={`/play/${game.id}`} className="btn btn-stage w-full sm:w-auto">Continue this game</Link>}
       </div>
       <div className="paper">
