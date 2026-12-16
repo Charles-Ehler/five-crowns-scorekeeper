@@ -1,8 +1,10 @@
 import { listNames, summarizeGame } from './gameSummary.js';
+import { flagOf } from './story.js';
 import { seatColors } from './suits.js';
 
 const W = 1080;
-const ROW = 108;
+const ROW = 124;
+const FLAG = 132;
 const INK = '#1e1526';
 const SANS = '"Schibsted Grotesk", system-ui, sans-serif';
 
@@ -20,7 +22,8 @@ const loadPhoto = (src) =>
     return undefined;
   });
 
-// The result as a picture: the winner's room, their name, everyone's scores.
+// The result as a picture: the winner's room, the game's flag, everyone's
+// card with their score.
 export async function generateShareImage(game, photos = {}) {
   const { ranked, winners, margin } = summarizeGame(game);
   const colors = seatColors(game.players);
@@ -32,10 +35,10 @@ export async function generateShareImage(game, photos = {}) {
   const images = Object.fromEntries(await Promise.all(ranked.map(async ({ player }) => [player.id, await loadPhoto(photos[player.id])])));
 
   const room = colors[winners[0].player.id];
-  const top = 400;
+  const top = 388 + FLAG;
   const canvas = document.createElement('canvas');
   canvas.width = W;
-  canvas.height = top + ROW * ranked.length + 72;
+  canvas.height = top + ROW * ranked.length;
   const ctx = canvas.getContext('2d');
   const write = (text, x, y, font, color, align = 'left', maxWidth) => {
     ctx.font = font;
@@ -53,25 +56,25 @@ export async function generateShareImage(game, photos = {}) {
   write(names, 68, 238, `800 140px ${SANS}`, textOn(room), 'left', W - 140);
   write(`${winners.length > 1 ? 'share the crown' : 'takes the crown'}${margin === null ? '' : `, ${margin} ahead`}`, 72, 320, `800 60px ${SANS}`, textOn(room), 'left', W - 144);
 
+  // White edges keep every stripe and card clear of the room.
   ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.roundRect(48, top, W - 96, ROW * ranked.length + 24, 40);
-  ctx.fill();
+  ctx.fillRect(0, top - FLAG - 6, W, canvas.height);
+  flagOf(game).forEach((s, i) => {
+    ctx.fillStyle = s ? paint(s.color) : '#ecebee';
+    ctx.fillRect((i * W) / 11, top - FLAG, W / 11 + 1, FLAG);
+  });
   ranked.forEach(({ player, total, place }, i) => {
-    const mid = top + 12 + ROW * i + ROW / 2;
-    write(String(place), 96, mid + 14, `800 40px ${SANS}`, '#625871');
+    const y = top + ROW * i + 6;
+    const mid = y + (ROW - 6) / 2;
     const color = colors[player.id];
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(196, mid, 38, 0, Math.PI * 2);
+    const text = textOn(color);
     ctx.fillStyle = paint(color);
-    ctx.fill();
-    ctx.clip();
-    if (images[player.id]) ctx.drawImage(images[player.id], 158, mid - 38, 76, 76);
-    else write(player.name.trim().charAt(0).toUpperCase(), 196, mid + 14, `800 40px ${SANS}`, textOn(color), 'center');
-    ctx.restore();
-    write(player.name, 260, mid + 15, `700 44px ${SANS}`, INK, 'left', 560);
-    write(String(total), W - 96, mid + 22, `800 64px ${SANS}`, INK, 'right');
+    ctx.fillRect(0, y, W, ROW - 6);
+    write(String(place), 72, mid + 20, `800 56px ${SANS}`, text);
+    const photo = images[player.id];
+    if (photo) ctx.drawImage(photo, photo.width * 0.14, 0, photo.width * 0.72, photo.height, 136, mid - 46, 66, 92);
+    write(player.name, photo ? 232 : 140, mid + 20, `800 60px ${SANS}`, text, 'left', 600);
+    write(String(total), W - 72, mid + 28, `800 84px ${SANS}`, text, 'right');
   });
 
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No picture'))), 'image/png'));

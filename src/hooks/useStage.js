@@ -12,6 +12,7 @@ export function matchStatusBar() {
 // it is showing.
 export function useStage(color) {
   useLayoutEffect(() => {
+    if (!color) return undefined; // still loading, or nobody to dress it for
     document.documentElement.dataset.stage = color;
     matchStatusBar();
     return () => {

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Ellipsis, FlaskConical, WifiOff, X } from 'lucide-react';
-import ConfettiBurst from '../components/ConfettiBurst.jsx';
 import CourtCard from '../components/CourtCard.jsx';
+import Curtain from '../components/Curtain.jsx';
 import FinalTable from '../components/FinalTable.jsx';
 import FixHandSheet from '../components/FixHandSheet.jsx';
+import Flag from '../components/Flag.jsx';
 import Loading, { Trouble } from '../components/Loading.jsx';
 import { CrownPip } from '../components/Pip.jsx';
 import PlayingCard from '../components/PlayingCard.jsx';
@@ -25,6 +26,7 @@ import { cue } from '../lib/feedback.js';
 import { cardsDealtForRound, dealerForRound, TOTAL_ROUNDS, wildRankWordForRound } from '../lib/fiveCrowns.js';
 import { listNames, summarizeGame } from '../lib/gameSummary.js';
 import { endPracticeGame, isPracticeGame, saveHand, subscribeToGame } from '../lib/games.js';
+import { tableTalk } from '../lib/story.js';
 import { CURRENT_GAME_KEY } from '../lib/storageKeys.js';
 import { seatColors, suitForRound } from '../lib/suits.js';
 
@@ -59,6 +61,11 @@ function Game({ gameId }) {
     else if (status && localStorage.getItem(CURRENT_GAME_KEY) === gameId) localStorage.removeItem(CURRENT_GAME_KEY);
   }, [status, gameId]);
 
+  // The curtain is for whoever was here when the last hand went in, not for
+  // anyone opening an old result.
+  const [playedHere, setPlayedHere] = useState(false);
+  if (status === 'in_progress' && !playedHere) setPlayedHere(true);
+
   if (failed) return <Trouble title="This game won’t open" />;
   if (game === undefined) return <Loading label="Finding your seats" />;
   if (game === null) {
@@ -68,7 +75,7 @@ function Game({ gameId }) {
       </Trouble>
     );
   }
-  return game.status === 'complete' ? <Finished game={game} live={live} /> : <Table game={game} live={live} />;
+  return game.status === 'complete' ? <Finished game={game} live={live} curtain={playedHere} /> : <Table game={game} live={live} />;
 }
 
 function Notes({ practice, live, children }) {
@@ -79,7 +86,7 @@ function Notes({ practice, live, children }) {
       {practice && (
         <div className="flex min-h-11 items-center gap-2 text-sm font-semibold">
           <FlaskConical size={17} className="shrink-0" />
-          <p className="min-w-0 flex-1">Practice. Nothing is saved.</p>
+          <p className="min-w-0 flex-1">Practice, not saved.</p>
           {children}
         </div>
       )}
@@ -95,7 +102,7 @@ function Notes({ practice, live, children }) {
 
 function Toast({ toast, onFix, onClose }) {
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 !m-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 md:bottom-6">
+    <div role="status" className="pointer-events-none fixed inset-x-0 !m-0 top-[max(0.4rem,env(safe-area-inset-top))] z-30 flex justify-center px-4 md:bottom-6 md:top-auto">
       {toast && (
         <div key={toast.text} className="rise pointer-events-auto flex items-center gap-1 rounded-2xl bg-ink py-1 pl-4 pr-1 font-semibold text-white ring-1 ring-white/25">
           {toast.text}
@@ -117,6 +124,7 @@ function randomScores(game) {
 function Table({ game, live }) {
   const navigate = useNavigate();
   const wide = useMedia('(min-width: 768px)');
+  const lowPhone = useMedia('(max-height: 760px)'); // an iPhone with Safari's bars showing
   const round = game.currentRound;
   const practice = isPracticeGame(game.id);
   const colors = useMemo(() => seatColors(game.players), [game.players]);
@@ -198,15 +206,17 @@ function Table({ game, live }) {
 
   const scoring = !wide && padOpen;
   const word = wildRankWordForRound(round);
+  const talk = tableTalk(game.players, game.rounds);
   // Once everyone's typed in, the race previews where this hand would land.
   const chartRounds = hand.ready ? [...game.rounds, { roundNumber: round, scores: hand.scores() }] : game.rounds;
-  const race = !scoring && chartRounds.length > 1 && <Race players={game.players} rounds={chartRounds} />;
+  const race = !scoring && <Race players={game.players} rounds={chartRounds} preview={hand.ready ? round : undefined} />;
   const pad = (
     <ScorePad hand={hand} players={game.players} colors={colors} round={round} saveLabel={round === TOTAL_ROUNDS ? 'Finish' : 'Save'} saving={saving} error={error} onSave={() => save(hand.scores())} keyboard={wide || padOpen} />
   );
 
   return (
-    <div className={`space-y-5 px-4 pt-1 md:space-y-6 short:!space-y-2 md:px-6 md:pb-8 ${scoring ? 'pb-[26rem]' : 'pb-24'}`}>
+    <div className="flex flex-1 flex-col">
+      <div className={`wrap ${lowPhone ? 'space-y-3.5' : 'space-y-5'} pt-1 md:space-y-6 short:!space-y-2 md:pb-8 ${scoring ? 'pb-[26rem]' : race ? 'pb-8' : 'pb-28'}`}>
       {!scoring && (
         <Notes practice={practice} live={live}>
           <button type="button" onClick={() => save(randomScores(game))} disabled={saving} className="press min-h-11 px-2 font-bold underline underline-offset-4">Deal a random hand</button>
@@ -217,42 +227,50 @@ function Table({ game, live }) {
         <h1 className="font-display text-2xl leading-none">{word} are wild</h1>
       ) : (
         <>
-          <section className="flex items-start gap-3">
-            <div className="min-w-0 flex-1 short:flex short:items-baseline short:gap-4">
-              <p className="font-semibold short:hidden">Hand {round} of {TOTAL_ROUNDS}</p>
-              <h1 className="font-display">
-                <span className="block text-[3.1rem] leading-[0.95] md:text-[6rem] short:inline short:!text-2xl">{word}</span>{' '}
-                <span className="block pt-1 text-2xl leading-none md:text-4xl short:inline short:!text-2xl">are wild</span>
-              </h1>
-              <p className="mt-3 text-lg leading-snug short:mt-0"><b>{dealerForRound(round, game.players).name}</b> deals {cardsDealtForRound(round)} cards</p>
-            </div>
-            <PlayingCard key={round} round={round} className="dealt mt-3 text-[11px] md:text-[17px] short:hidden" />
-            <button type="button" onClick={() => setSheet('menu')} aria-label="Game options" className="press btn-ghost flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
-              <Ellipsis size={22} />
+          {/* Phones: the word gets the full width and the card tucks in under
+              it. Wider: the card stands beside it. */}
+          <section className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:gap-x-5">
+            <p className="self-center font-semibold short:hidden">Hand {round} of {TOTAL_ROUNDS}</p>
+            <button type="button" onClick={() => setSheet('menu')} aria-label="Game options" className="press -mr-2 row-span-2 flex h-11 w-11 items-center justify-center justify-self-end rounded-lg md:col-start-3 md:row-span-1 short:row-start-1 short:-my-2">
+              <Ellipsis size={26} />
             </button>
+            <h1 className="mt-1 font-display short:row-start-1">
+              <span className={`block ${lowPhone ? 'text-[min(4rem,16vw)]' : 'text-[min(4.6rem,19vw)]'} leading-[0.85] md:text-[8rem] short:inline short:!text-2xl`}>{word}</span>{' '}
+              <span className="block pt-3 text-2xl leading-none md:text-5xl short:inline short:!text-2xl">are wild</span>
+            </h1>
+            <div className="mt-1.5 text-lg leading-snug md:col-start-1 md:mt-3 md:text-2xl md:leading-snug short:hidden">
+              <p><b>{dealerForRound(round, game.players).name}</b> deals {cardsDealtForRound(round)} cards.</p>
+              {talk && <p className="font-extrabold">{talk}.</p>}
+            </div>
+            <PlayingCard key={round} round={round} className="dealt -mt-8 mr-2 text-[8px] md:col-start-2 md:row-span-3 md:row-start-1 md:mr-0 md:mt-3 md:text-[20px] short:hidden" />
           </section>
-          <div className="short:hidden"><RoundRail rounds={game.rounds} currentRound={round} onSelect={(r) => setSheet({ fix: r })} /></div>
+          <div className="short:hidden"><RoundRail game={game} onSelect={(r) => setSheet({ fix: r })} /></div>
         </>
       )}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_21rem] md:items-start lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="space-y-6">
-          <Seats game={game} hand={hand} colors={colors} activeId={wide || padOpen ? hand.step : null} onPick={pick} tight={wide ? undefined : scoring && game.players.length > 4} />
-          {race}
-        </div>
-        {wide && <aside aria-label="Score pad" className="sticky top-0 rounded-3xl bg-surface p-4 text-fg">{pad}</aside>}
+          <Seats dense={!wide && (lowPhone || game.players.length > 4)} game={game} hand={hand} colors={colors} activeId={wide || padOpen ? hand.step : null} onPick={pick} tight={wide ? undefined : scoring && game.players.length > 4} />
+        {wide && <aside aria-label="Score pad" className="edge sticky top-1 rounded-[0.9rem] bg-surface p-4 text-fg">{pad}</aside>}
       </div>
-      {!scoring && game.rounds.length > 0 && <ScoreSheet game={game} colors={colors} onFix={(r) => setSheet({ fix: r })} />}
+      </div>
+      {!scoring && game.rounds.length > 0 && (
+        <div className="paper">
+          <div className="wrap grid grid-cols-1 gap-10 pb-28 pt-8 md:grid-cols-2 md:pb-10">
+            {race}
+            <ScoreSheet game={game} colors={colors} onFix={(r) => setSheet({ fix: r })} />
+          </div>
+        </div>
+      )}
 
       {!wide && !padOpen && (
         <div className="dock">
-          <button type="button" onClick={() => setPadOpen(true)} className="btn btn-stage min-h-14 w-full text-lg shadow-lg">
+          <button type="button" onClick={() => setPadOpen(true)} className="btn btn-stage min-h-14 w-full text-lg">
             {hand.ready ? `Check and save ${word}` : hand.started ? `Keep scoring ${word}` : `Score ${word}`}
           </button>
         </div>
       )}
       {scoring && (
-        <section aria-label="Score pad" className="rise fixed inset-x-0 bottom-0 z-40 !m-0 rounded-t-3xl bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-fg">
+        <section aria-label="Score pad" className="rise fixed inset-x-0 bottom-0 z-40 !m-0 bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-fg">
           <button type="button" onClick={() => setPadOpen(false)} className="press mx-auto flex h-11 items-center px-6 text-sm font-semibold text-soft">Back to the table</button>
           {pad}
         </section>
@@ -293,29 +311,27 @@ function Table({ game, live }) {
   );
 }
 
-function Race({ players, rounds }) {
+function Race({ players, rounds, preview }) {
   return (
-    <section>
-      <h2 className="mb-2 font-display text-2xl">The race</h2>
-      <div className="rounded-3xl bg-surface p-4 text-fg">
-        <RaceChart players={players} rounds={rounds} />
-        <p className="mt-1 text-sm text-soft">Lowest line wins.</p>
-      </div>
+    <section className="min-w-0">
+      <h2 className="font-display text-3xl">The race</h2>
+      <p className="mb-3 text-soft">Lowest line wins. Each hand has the color of whoever went out.</p>
+      <RaceChart players={players} rounds={rounds} preview={preview} />
     </section>
   );
 }
 
 function ScoreSheet({ game, colors, onFix }) {
   return (
-    <section>
-      <h2 className="font-display text-2xl">Score sheet</h2>
-      <p className="mb-2">Tap a hand to fix it.</p>
+    <section className="min-w-0">
+      <h2 className="font-display text-3xl">Score sheet</h2>
+      <p className="mb-3 text-soft">Tap a hand to fix it.</p>
       <ScorecardGrid players={game.players} rounds={game.rounds} colors={colors} onEditRound={onFix} />
     </section>
   );
 }
 
-function Finished({ game, live }) {
+function Finished({ game, live, curtain }) {
   const colors = useMemo(() => seatColors(game.players), [game.players]);
   const { winners, margin } = summarizeGame(game);
   const [fixing, setFixing] = useState(null);
@@ -327,8 +343,9 @@ function Finished({ game, live }) {
   const cardSize = winners.length > 2 ? 'text-[9px]' : winners.length > 1 ? 'text-[15px]' : 'text-[21px] md:text-[25px]';
 
   return (
-    <div className="space-y-8 px-4 pb-8 pt-1 md:px-6">
-      <ConfettiBurst />
+    <div className="flex flex-1 flex-col">
+      {curtain && <Curtain game={game} />}
+      <div className="wrap space-y-6 pb-10 pt-1">
       <Notes practice={isPracticeGame(game.id)} live={live} />
       <section className="flex flex-col items-center text-center">
         <div className="mt-12 flex flex-wrap justify-center gap-5">
@@ -339,25 +356,29 @@ function Finished({ game, live }) {
             </span>
           ))}
         </div>
-        <h1 className="mt-6 font-display text-4xl leading-none md:text-6xl">
+        <h1 className="mt-6 font-display text-5xl leading-[0.95] md:text-7xl">
           {names.length > 1 ? `${listNames(names)} share the crown` : `${names[0]} takes the crown`}
         </h1>
         <p className="mt-3 text-lg">
           {winners[0].total} points{margin !== null && `, ${margin} ahead`}
         </p>
+        <div className="edge mt-6 flex w-full max-w-xl rounded-[0.3rem]"><Flag game={game} className="h-14 md:h-20" /></div>
         <div className="mt-6 grid w-full max-w-md grid-cols-2 gap-3">
           <Link to="/play/new" state={{ names: rematch }} className="btn btn-stage">Deal again</Link>
           <ShareResultButton game={game} />
         </div>
       </section>
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-6">
-        <section>
-          <h2 className="mb-2 font-display text-2xl">Final table</h2>
-          <FinalTable game={game} colors={colors} />
-        </section>
-        <Race players={game.players} rounds={game.rounds} />
+      <section className="mx-auto max-w-xl">
+        <h2 className="sr-only">Final table</h2>
+        <FinalTable game={game} colors={colors} />
+      </section>
       </div>
-      <ScoreSheet game={game} colors={colors} onFix={setFixing} />
+      <div className="paper">
+        <div className="wrap grid grid-cols-1 gap-10 py-8 md:grid-cols-2">
+          <Race players={game.players} rounds={game.rounds} />
+          <ScoreSheet game={game} colors={colors} onFix={setFixing} />
+        </div>
+      </div>
       {fixing && <FixHandSheet key={fixing} game={game} round={fixing} colors={colors} onClose={() => setFixing(null)} onSaved={() => setFixing(null)} />}
     </div>
   );

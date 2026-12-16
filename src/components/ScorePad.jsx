@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Delete, Grid3x3, Spade } from 'lucide-react';
 import { cardsDealtForRound, cardValue, isPossibleScore, JOKER_VALUE, RANK_INDEX } from '../lib/fiveCrowns.js';
-import Avatar from './Avatar.jsx';
+import { colorVar, onColorVar } from '../lib/suits.js';
+import Pip from './Pip.jsx';
 
 // A pad key. After a tap it lets go of focus: otherwise Enter on a real
 // keyboard would press the same key again instead of moving on.
@@ -82,8 +83,8 @@ export default function ScorePad({ hand, players, colors, round, saveLabel = 'Sa
         <h2 className="mb-3 font-display text-2xl leading-none">Who went out?</h2>
         <div className="grid grid-cols-2 gap-2">
           {players.map((p) => (
-            <Key key={p.id} onPress={() => hand.goOut(p.id)} className="min-h-16 !justify-start gap-3 px-3 py-2 text-left">
-              <Avatar name={p.name} color={colors[p.id]} />
+            <Key key={p.id} onPress={() => hand.goOut(p.id)} className="min-h-16 !justify-start gap-2.5 px-3 py-2 text-left text-xl" style={{ background: colorVar(colors[p.id]), color: onColorVar(colors[p.id]) }}>
+              <Pip suit={colors[p.id]} className="h-6 w-6" />
               <span className="min-w-0 truncate">{p.name}</span>
             </Key>
           ))}
@@ -114,14 +115,15 @@ export default function ScorePad({ hand, players, colors, round, saveLabel = 'Sa
   return (
     <div role="group" aria-label={`Score for ${active.name}`}>
       {problem}
-      <div className="mb-2.5 flex items-center gap-3">
-        <Avatar name={active.name} color={colors[active.id]} className="h-11 w-11 text-lg" />
+      {/* Whose score this is, in their color: hard to type into the wrong person. */}
+      <div className="mb-2 flex items-center gap-3 rounded-[0.8rem] px-3 py-2" style={{ background: colorVar(colors[active.id]), color: onColorVar(colors[active.id]) }}>
+        <Pip suit={colors[active.id]} className="h-7 w-7" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-bold leading-tight">{active.name}</p>
-          <p className={`truncate text-sm ${doubtful ? 'font-bold text-gold-text' : 'text-soft'}`}>{note}</p>
+          <p className="truncate text-2xl font-extrabold leading-tight">{active.name}</p>
+          <p className={`truncate text-sm font-semibold ${doubtful ? 'rounded bg-stock px-1.5 text-ink' : ''}`}>{note}</p>
         </div>
         <output className="text-5xl font-extrabold leading-none tabular-nums">
-          {entry.wentOut ? 'Out' : entry.score || <span className="opacity-25">0</span>}
+          {entry.wentOut ? 'Out' : entry.score || <span className="opacity-40">0</span>}
         </output>
       </div>
 

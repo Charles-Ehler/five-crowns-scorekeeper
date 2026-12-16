@@ -18,7 +18,6 @@ export default function TrendChart({ name, history, average }) {
   const y = (v) => PAD.t + ((v - yMin) / Math.max(1, yMax - yMin)) * (H - PAD.t - PAD.b);
   const tone = `var(--tone-${colorForName(name)})`;
   return (
-    <div className="rounded-3xl bg-surface p-4">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
         <line x1={PAD.l} x2={W - PAD.r} y1={y(average)} y2={y(average)} className="stroke-soft" strokeDasharray="3 4" />
         <text x={PAD.l - 8} y={y(average) + 4} textAnchor="end" className="fill-soft text-[11px] font-bold">avg</text>
@@ -33,6 +32,5 @@ export default function TrendChart({ name, history, average }) {
           </Link>
         ))}
       </svg>
-    </div>
   );
 }

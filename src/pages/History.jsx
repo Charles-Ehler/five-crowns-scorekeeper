@@ -2,20 +2,21 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import Avatar from '../components/Avatar.jsx';
-import DateCard from '../components/DateCard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import Flag from '../components/Flag.jsx';
 import Loading, { Trouble } from '../components/Loading.jsx';
-import { CrownPip } from '../components/Pip.jsx';
+import Pip from '../components/Pip.jsx';
 import { useGames } from '../hooks/useLive.js';
+import { useStage } from '../hooks/useStage.js';
 import { TOTAL_ROUNDS, wildRankWordForRound } from '../lib/fiveCrowns.js';
 import { formatDate, listNames, summarizeGame } from '../lib/gameSummary.js';
 import { playerKey } from '../lib/stats.js';
-import { colorVar, onColorVar, seatColors, suitForRound } from '../lib/suits.js';
+import { colorForName, colorVar, onColorVar, seatColors, suitForRound } from '../lib/suits.js';
 
 function Unfinished({ game }) {
   const suit = suitForRound(game.currentRound);
   return (
-    <li className="overflow-hidden rounded-2xl" style={{ background: colorVar(suit), color: onColorVar(suit) }}>
+    <li className="overflow-hidden rounded-[0.9rem]" style={{ background: colorVar(suit), color: onColorVar(suit) }}>
       <Link to={`/play/${game.id}`} className="press flex items-center gap-3 p-4 pb-2 -outline-offset-4">
         <span className="min-w-0 flex-1">
           <span className="block font-display text-xl leading-tight">{wildRankWordForRound(game.currentRound)} are wild</span>
@@ -35,26 +36,23 @@ function GameRow({ game, highlight }) {
   const colors = seatColors(game.players);
   const names = listNames(winners.map((w) => w.player.name));
   return (
-    <li className="border-b border-line last:border-0">
-      <Link to={`/history/${game.id}`} viewTransition className="press flex items-center gap-3.5 p-3.5 -outline-offset-4 md:gap-5 md:px-5">
-        <DateCard ts={game.createdAt} />
-        <span className="relative hidden sm:block">
-          <Avatar name={winners[0].player.name} color={colors[winners[0].player.id]} className="h-12 w-12 text-lg" />
-          <CrownPip className="absolute -top-3 left-1/2 h-6 w-7 -translate-x-1/2 text-gold [filter:drop-shadow(0_1px_0_var(--color-ink))]" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-display text-xl leading-tight">
+    <li>
+      <Link to={`/history/${game.id}`} viewTransition className="press block">
+        <Flag game={game} className="h-20 md:h-24" />
+        <span className="mt-2 flex items-baseline justify-between gap-3">
+          <span className="min-w-0 font-display text-2xl leading-tight">
             {names} {winners.length > 1 ? 'shared it' : 'won'}{margin !== null && ` by ${margin}`}
           </span>
-          <span className="mt-0.5 block text-sm leading-snug text-soft">
-            {ranked.map((r, i) => (
-              <span key={r.player.id} className={playerKey(r.player.name) === highlight ? 'font-bold text-fg' : ''}>
-                {r.player.name}&nbsp;{r.total}{i < ranked.length - 1 ? ', ' : ''}
-              </span>
-            ))}
-          </span>
+          <span className="shrink-0 font-semibold text-soft">{formatDate(game.createdAt, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
         </span>
-        <ChevronRight size={20} className="shrink-0 text-soft" />
+        <span className="mt-1 flex flex-wrap gap-x-3.5 gap-y-0.5">
+          {ranked.map((r) => (
+            <span key={r.player.id} className={`inline-flex items-center gap-1 ${playerKey(r.player.name) === highlight ? 'font-extrabold' : ''}`}>
+              <Pip suit={colors[r.player.id]} className="h-3.5 w-3.5" style={{ color: `var(--tone-${colors[r.player.id]})` }} />
+              {r.player.name} {r.total}
+            </span>
+          ))}
+        </span>
       </Link>
     </li>
   );
@@ -63,6 +61,10 @@ function GameRow({ game, highlight }) {
 export default function History() {
   const { data: games, error } = useGames();
   const [player, setPlayer] = useState(null);
+  // The room belongs to whoever you're looking up, or whoever won last.
+  const latest = games?.find((g) => g.status === 'complete');
+  const host = player ?? (latest && summarizeGame(latest).winners[0].player.name);
+  useStage(host ? colorForName(host) : null);
 
   if (!games) return error ? <Trouble title="History won’t load" /> : <Loading label="Finding your games" />;
   if (games.length === 0) {
@@ -95,35 +97,39 @@ export default function History() {
   const won = finished.filter((g) => summarizeGame(g).winners.some((w) => playerKey(w.player.name) === player)).length;
 
   return (
-    <div className="space-y-8 px-4 pb-10 pt-2 md:px-6">
-      <header>
-        <h1 className="font-display text-4xl leading-none md:text-6xl">History</h1>
-        <p className="mt-2 text-soft" aria-live="polite">
-          {player ? `${counts.get(player)?.name ?? ''} won ${won} of ${finished.length}.` : `${finished.length} finished ${finished.length === 1 ? 'game' : 'games'}.`}
+    <div className="flex flex-1 flex-col">
+      <header className="wrap pb-6 pt-2">
+        <h1 className="font-display text-5xl leading-none md:text-7xl">History</h1>
+        <p className="mt-2 text-lg leading-snug" aria-live="polite">
+          {player ? `${counts.get(player)?.name ?? ''} won ${won} of ${finished.length}.` : `${finished.length} finished ${finished.length === 1 ? 'game' : 'games'}.`} Every stripe is a hand, 3 to King, in the color of whoever went out.
         </p>
         <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Show games with">
-          <button type="button" onClick={() => setPlayer(null)} aria-pressed={!player} className={`press min-h-11 shrink-0 rounded-full px-4 font-bold ${player ? 'bg-sunk' : 'bg-fg text-canvas'}`}>Everyone</button>
+          <button type="button" onClick={() => setPlayer(null)} aria-pressed={!player} className={`press min-h-11 shrink-0 rounded-[0.6rem] px-4 font-bold ${player ? 'btn-ghost' : 'btn-stage'}`}>Everyone</button>
           {people.map(([key, { name }]) => (
-            <button key={key} type="button" onClick={() => setPlayer(player === key ? null : key)} aria-pressed={player === key} className={`press flex min-h-11 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-4 font-bold ${player === key ? 'bg-fg text-canvas' : 'bg-sunk'}`}>
-              <Avatar name={name} className="h-8 w-8 text-sm" />
+            <button key={key} type="button" onClick={() => setPlayer(player === key ? null : key)} aria-pressed={player === key} className={`press flex min-h-11 shrink-0 items-center gap-2 rounded-[0.6rem] pl-2 pr-4 font-bold ${player === key ? 'btn-stage' : 'btn-ghost'}`}>
+              <Avatar name={name} className="h-8 text-sm" />
               {name}
             </button>
           ))}
         </div>
       </header>
 
+      <div className="paper">
+        <div className="wrap space-y-10 py-8">
       {unfinished.length > 0 && (
         <section>
-          <h2 className="mb-2 font-display text-2xl">Still on the table</h2>
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">{unfinished.map((g) => <Unfinished key={g.id} game={g} />)}</ul>
+          <h2 className="mb-3 font-display text-3xl">Still on the table</h2>
+          <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">{unfinished.map((g) => <Unfinished key={g.id} game={g} />)}</ul>
         </section>
       )}
       {[...months].map(([label, list]) => (
         <section key={label}>
-          <h2 className="mb-2 font-display text-2xl">{label}</h2>
-          <ul className="overflow-hidden rounded-3xl bg-surface">{list.map((g) => <GameRow key={g.id} game={g} highlight={player} />)}</ul>
+          <h2 className="mb-3 font-display text-3xl">{label}</h2>
+          <ul className="grid grid-cols-1 gap-x-8 gap-y-7 md:grid-cols-2">{list.map((g) => <GameRow key={g.id} game={g} highlight={player} />)}</ul>
         </section>
       ))}
+        </div>
+      </div>
     </div>
   );
 }

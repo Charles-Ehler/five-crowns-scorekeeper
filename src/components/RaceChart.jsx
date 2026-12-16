@@ -1,8 +1,10 @@
 import { RANK_INDEX, TOTAL_ROUNDS } from '../lib/fiveCrowns.js';
-import { seatColors } from '../lib/suits.js';
+import { flagOf } from '../lib/story.js';
+import { colorVar, onColorVar, seatColors } from '../lib/suits.js';
+
 const W = 340;
 const H = 190;
-const PAD = { l: 28, r: 92, t: 10, b: 24 };
+const PAD = { l: 28, r: 92, t: 10, b: 26 };
 const LABEL_GAP = 13;
 
 function cumulativeSeries(players, rounds, upToRound) {
@@ -20,8 +22,10 @@ function cumulativeSeries(players, rounds, upToRound) {
 
 // Cumulative score per player across the 11 rounds, a horse race where the
 // lowest line is winning. The x-axis is always the full game, so a replay or a
-// game in progress visibly "grows" toward Kings. Plain SVG, no chart library.
-export default function RaceChart({ players, rounds, upToRound }) {
+// game in progress visibly "grows" toward Kings. The axis is the game's flag:
+// each hand in the color of whoever went out. `preview` is a hand that isn't
+// saved yet, so it gets no stripe. Plain SVG, no chart library.
+export default function RaceChart({ players, rounds, upToRound, preview }) {
   const lastRound = rounds.length ? Math.max(...rounds.map((r) => r.roundNumber)) : 0;
   const shownRound = Math.min(upToRound ?? lastRound, lastRound);
   // Scale against the whole game, not just the shown slice, so the y-axis
@@ -35,6 +39,8 @@ export default function RaceChart({ players, rounds, upToRound }) {
   const innerH = H - PAD.t - PAD.b;
   const x = (r) => PAD.l + (r / TOTAL_ROUNDS) * innerW;
   const y = (v) => PAD.t + innerH - (v / yMax) * innerH;
+  const flag = flagOf({ players, rounds });
+  const cellW = innerW / TOTAL_ROUNDS;
   const ticks = [0, Math.round(yMax / 2), yMax];
 
   // End-of-line name labels, nudged apart so close totals don't overlap.
@@ -58,17 +64,15 @@ export default function RaceChart({ players, rounds, upToRound }) {
           </text>
         </g>
       ))}
-      {RANK_INDEX.map((rank, i) => (
-        <text
-          key={rank}
-          x={x(i + 1)}
-          y={H - 6}
-          textAnchor="middle"
-          className={`text-[11px] font-bold ${i + 1 <= shownRound ? 'fill-fg' : 'fill-soft'}`}
-        >
-          {rank}
-        </text>
-      ))}
+      {RANK_INDEX.map((rank, i) => {
+        const out = i + 1 <= shownRound && i + 1 !== preview ? flag[i] : null;
+        return (
+          <g key={rank}>
+            <rect x={x(i + 1) - cellW / 2} y={H - 18} width={cellW} height="18" className={out ? '' : 'fill-sunk'} fill={out ? colorVar(out.color) : undefined} />
+            <text x={x(i + 1)} y={H - 5} textAnchor="middle" className={`text-[12px] font-extrabold ${out ? '' : 'fill-soft'}`} fill={out ? onColorVar(out.color) : undefined}>{rank}</text>
+          </g>
+        );
+      })}
 
       {series.map(({ player, points }) => {
         const color = `var(--tone-${colors[player.id]})`;

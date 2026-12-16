@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* "Court": every player is a card, every hand has its own room. The
-   live game floods the whole screen with the wild suit's color (--stage), so
-   the table can read the hand from across the room. Outside a game it's
-   aubergine ink and crown gold. See README > Design. */
+/* Two surfaces, no boxes. The room: the top of every page is flooded with the
+   color of whoever or whatever it's about (--stage): the wild suit, the
+   winner, the player. The paper: flat and full width below it, for anything
+   you read closely. Only cards are raised. See README > Design. */
 
 @font-face {
   font-family: "Schibsted Grotesk";
@@ -42,12 +42,12 @@
 
 /* tone-*: the same seven colors as thin lines and text on a panel. */
 :root {
-  --canvas: #f1eff5;
+  --canvas: #ffffff;
   --surface: #ffffff;
-  --sunk: #e8e4ee;
-  --line: #dad4e3;
+  --sunk: #ecebee;
+  --line: #d9d6dd;
   --fg: #1e1526;
-  --soft: #625871;
+  --soft: #5c5563;
   --gold-text: #855400;
   --tone-spade: #3b3350;
   --tone-heart: #c4213b;
@@ -57,12 +57,13 @@
   --tone-violet: #8e2f9e;
   --tone-tangerine: #b84a0c;
   --room-shade: 0%;
+  --shade: rgb(0 0 0 / 0.2);
   --stage: var(--canvas);
   --on-stage: var(--fg);
 }
 .dark {
-  --canvas: #150f1c;
-  --surface: #241b2f;
+  --canvas: #1e1526;
+  --surface: #1e1526;
   --sunk: #33283f;
   --line: #43364f;
   --fg: #f5f1f9;
@@ -76,6 +77,7 @@
   --tone-violet: #dd88ea;
   --tone-tangerine: #ff9a5c;
   --room-shade: 38%;
+  --shade: rgb(255 255 255 / 0.15);
 }
 @theme inline {
   --color-canvas: var(--canvas);
@@ -94,7 +96,7 @@ html[data-stage] {
   --on-stage: #fff;
   --stage: color-mix(in oklab, var(--room), #0d0813 var(--room-shade));
 }
-html[data-stage="star"] { --on-stage: var(--color-ink); --room-shade: 0%; }
+html[data-stage="star"] { --on-stage: var(--color-ink); --room-shade: 0%; --shade: rgb(0 0 0 / 0.13); }
 html[data-stage="spade"] { --room: var(--color-spade); }
 html[data-stage="heart"] { --room: var(--color-heart); }
 html[data-stage="diamond"] { --room: var(--color-diamond); }
@@ -148,21 +150,24 @@ h1, h2, h3, p { text-wrap: pretty; }
 .btn-danger { background: var(--color-heart); color: #fff; }
 /* On a colored room the solid button is card stock. */
 .btn-stage { background: var(--color-stock); color: var(--color-ink); }
-.btn-ghost { background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; }
+/* Darker than the room, not lighter: white text on a lightened room fails. */
+.btn-ghost { background: var(--shade); color: inherit; }
 
-/* A button docked over a scrolling page, with the room fading up behind it.
-   margin 0: the page's space-y would otherwise lift it off the bottom. */
+/* Full width, with the content held to a readable measure inside. */
+.wrap { width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: 1rem; }
+@media (min-width: 768px) { .wrap { padding-inline: 1.5rem; } }
+.paper { flex: 1; background: var(--surface); color: var(--fg); }
+
+/* The main button, docked on a solid strip of the room above the tabs. */
 .dock {
   position: fixed;
   inset-inline: 0;
   bottom: calc(4rem + env(safe-area-inset-bottom));
   z-index: 20;
   margin: 0 !important;
-  padding: 1.75rem 1rem 0.75rem;
-  background: linear-gradient(transparent, var(--stage) 1.75rem);
-  pointer-events: none;
+  padding: 0.6rem 1rem;
+  background: var(--stage);
 }
-.dock > * { pointer-events: auto; }
 
 /* Score pad keys. */
 .key {
@@ -182,6 +187,26 @@ h1, h2, h3, p { text-wrap: pretty; }
 .key-h { height: 3.4rem; }
 @media (max-height: 700px) { .key-h { height: 2.9rem; } }
 @media (max-height: 500px) { .key-h { height: 2.5rem; } }
+
+/* A game's flag, edged like a card so a stripe never melts into the room. */
+.flag { display: grid; width: 100%; grid-template-columns: repeat(11, minmax(0, 1fr)); overflow: hidden; border-radius: 0.3rem; }
+.flag > span { background: var(--sunk); }
+.flag > span:not(:last-child) { margin-right: -1px; } /* no hairline between two of the same color */
+.edge { box-shadow: 0 0 0 3px var(--color-stock), 0 0 0 4px rgb(30 21 38 / 0.18); }
+.rail { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); border-radius: 0.3rem; background: var(--shade); box-shadow: 0 0 0 3px var(--color-stock); }
+.rail .now > * { transform: scale(1.12, 1.22); border-radius: 0.3rem; background: var(--color-stock); color: var(--color-ink); box-shadow: 0 3px 8px rgb(30 21 38 / 0.35); }
+
+/* Solitaire: each card tucks under the next. */
+.cascade > li {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 0.7rem;
+  border: 3px solid var(--color-stock);
+  border-radius: 0.9rem;
+  box-shadow: 0 0 0 1px rgb(30 21 38 / 0.18), 0 -3px 8px -2px rgb(30 21 38 / 0.3);
+}
+.cascade > li + li { margin-top: -0.9rem; }
+.cascade > li:last-child { padding-bottom: 0; }
 
 /* Cards are the only raised objects in the app. */
 .stock {
@@ -203,6 +228,7 @@ h1, h2, h3, p { text-wrap: pretty; }
   background: var(--surface);
   color: var(--fg);
 }
+.dark .sheet { box-shadow: 0 0 0 1px var(--line); }
 .sheet:focus-visible { outline: none; }
 .sheet::backdrop { background: rgb(21 15 28 / 0.62); }
 .sheet[open] { animation: rise 260ms var(--ease-out); }
@@ -213,9 +239,6 @@ h1, h2, h3, p { text-wrap: pretty; }
 /* --- Motion. Everything here stops under reduced motion (bottom). --- */
 @keyframes rise { from { transform: translateY(2.5rem); opacity: 0; } }
 .rise { animation: rise 260ms var(--ease-out) both; }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
-.page-in { animation: page-in 220ms var(--ease-out); }
-
 /* The new wild card is dealt onto the table when the hand changes. */
 @keyframes dealt {
   from { transform: translate(60vw, -30vh) rotate(60deg); }
@@ -233,12 +256,12 @@ h1, h2, h3, p { text-wrap: pretty; }
 @keyframes flip-up { from { transform: rotateY(90deg) scale(0.9); } }
 .flip-up { animation: flip-up 520ms var(--ease-out) both; }
 
-@keyframes confetti {
-  0% { transform: translate(0, -2rem) rotate(0); opacity: 0; }
-  12% { opacity: 1; }
-  100% { transform: translate(var(--drift), 70vh) rotate(var(--spin)); opacity: 0; }
+@keyframes stripe-up { from { transform: translateY(100%); } }
+@keyframes stripe-off { to { transform: translateY(-100%); } }
+.curtain > span {
+  transform: translateY(0);
+  animation: stripe-up 260ms var(--ease-out) calc(var(--i) * 26ms) backwards, stripe-off 260ms cubic-bezier(0.6, 0, 0.9, 0.4) calc(580ms + var(--i) * 12ms) forwards;
 }
-.confetti { animation: confetti ease-in both; }
 
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .draw { stroke-dasharray: 1; animation: draw 900ms var(--ease-out) both; }
@@ -255,7 +278,7 @@ h1, h2, h3, p { text-wrap: pretty; }
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
-  .confetti { display: none; }
+  .curtain { display: none; }
 }
 
 /* reCAPTCHA (App Check) badge would cover the bottom tabs. Hidden, with

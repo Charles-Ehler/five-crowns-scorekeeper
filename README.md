@@ -4,7 +4,13 @@ A real-time score keeper for the card game Five Crowns. React + Tailwind + Fireb
 
 ## Design
 
-**Court.** Every player is a card with one big letter or their photo, and every hand has its own room: the live game floods the whole screen with the wild suit's color, so the table can read it from across the room. Outside a game it is aubergine ink, card-stock white, and gold for crowns only. One plain typeface, Schibsted Grotesk, does everything and ships with the app; it has to read from across a table. Colors, buttons, and motion live in `src/index.css`.
+Two surfaces and no boxes. The top of every page is **the room**, flooded with the color of whoever or whatever the page is about: the wild suit, the winner, the player. Below it is **the paper**, flat and full width, for anything you read closely. Only cards are raised.
+
+- **The flag.** Each hand is a stripe in the color of whoever went out (`src/lib/story.js`). It fills in as the game is played, then becomes that game's mark in History, on the race chart, and on the share picture. If nobody is marked as out, the stripe stays gray. It never guesses.
+- **The cascade.** Players are overlapping full-width cards, like solitaire (`src/components/Cascade.jsx`). The one being scored turns white.
+- **Type.** One plain typeface, Schibsted Grotesk. It has to read from across a table.
+
+Colors, buttons, and motion live in `src/index.css`. Text in a room uses `currentColor`; the softer grays only pass contrast on paper.
 
 Players keep their seat order on screen and are listed once. The score pad asks who went out, then walks the table. On phones it docks at the bottom; from 768px it sits beside the players and also takes a real keyboard (digits, Backspace, O for out, Enter for next).
 

@@ -43,7 +43,7 @@ export default function FixHandSheet({ game, round, colors, onClose, onSaved }) 
                 aria-pressed={on}
                 className={`press flex min-h-12 w-full items-center gap-2 rounded-xl px-2 text-left ring-2 ${on ? 'bg-sunk ring-fg' : 'ring-line'}`}
               >
-                <Avatar name={p.name} color={colors[p.id]} className="h-8 w-8 text-sm" />
+                <Avatar name={p.name} color={colors[p.id]} className="h-9 text-base" />
                 <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
                 <span className="pr-1 text-lg font-extrabold tabular-nums">{wentOut ? 'Out' : score || '–'}</span>
               </button>

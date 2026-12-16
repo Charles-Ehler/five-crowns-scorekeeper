@@ -1,5 +1,5 @@
 import { computeTotals, RANK_INDEX, TOTAL_ROUNDS, wildRankWordForRound } from '../lib/fiveCrowns.js';
-import { suitForRound } from '../lib/suits.js';
+import { colorVar, onColorVar, suitForRound } from '../lib/suits.js';
 import Avatar from './Avatar.jsx';
 import Pip from './Pip.jsx';
 
@@ -15,7 +15,7 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
 
   return (
     <div>
-      <div className="relative overflow-x-auto rounded-3xl bg-surface text-fg" role="region" aria-label="Score sheet" tabIndex={0}>
+      <div className="relative overflow-x-auto" role="region" aria-label="Score sheet" tabIndex={0}>
         <table className="w-full min-w-max tabular-nums">
           <thead>
             <tr className="border-b border-line">
@@ -23,7 +23,7 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
               {players.map((p) => (
                 <th key={p.id} scope="col" className="px-3 py-3 text-center text-sm font-bold">
                   <span className="mx-auto flex max-w-24 flex-col items-center gap-1">
-                    <Avatar name={p.name} color={colors[p.id]} className="h-7 w-7 text-xs" />
+                    <Avatar name={p.name} color={colors[p.id]} className="h-10" />
                     <span className="w-full truncate">{p.name}</span>
                   </span>
                 </th>
@@ -55,7 +55,7 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
                     return (
                       <td key={p.id} className="px-3 text-center text-lg font-semibold">
                         {entry.wentOut ? (
-                          <span className="rounded-md bg-club px-1.5 py-0.5 text-sm font-bold text-white">Out</span>
+                          <span className="rounded px-1.5 py-0.5 text-sm font-bold" style={{ background: colorVar(colors[p.id]), color: onColorVar(colors[p.id]) }}>Out</span>
                         ) : (
                           <span className={entry.filled ? 'text-soft' : ''}>{entry.score}{entry.filled && <sup>*</sup>}</span>
                         )}
