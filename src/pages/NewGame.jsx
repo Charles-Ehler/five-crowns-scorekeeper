@@ -7,7 +7,7 @@ import { appCheckEnabled } from '../firebase.js';
 import { useGames, usePlayers } from '../hooks/useLive.js';
 import { useMedia } from '../hooks/useMedia.js';
 import { useSlow } from '../hooks/useSlow.js';
-import { MAX_PLAYERS, MIN_PLAYERS, wildRankWordForRound } from '../lib/fiveCrowns.js';
+import { cleanName, MAX_PLAYERS, MIN_PLAYERS, wildRankWordForRound } from '../lib/fiveCrowns.js';
 import { timestampMs } from '../lib/gameSummary.js';
 import { createGame, MAX_NAME_LENGTH, newGameId } from '../lib/games.js';
 import { playerKey } from '../lib/stats.js';
@@ -74,7 +74,7 @@ export default function NewGame() {
   }
   function addTyped(e) {
     e.preventDefault();
-    const name = typed.trim().replace(/\s+/g, ' ');
+    const name = cleanName(typed);
     if (!name) return;
     if (seatOf(name) !== -1) return setProblem(`${name} is already seated. Add a last initial so their stats stay separate.`);
     if (full) return setProblem(`The table is full at ${MAX_PLAYERS}.`);
@@ -135,7 +135,7 @@ export default function NewGame() {
               {slow || playersError ? 'The player list isn’t loading. Check the Wi-Fi. You can still type names.' : 'Finding your players…'}
             </p>
           ) : (
-            <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(6.4rem,1fr))] gap-x-3 gap-y-5">
+            <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(5.6rem,1fr))] gap-x-3 gap-y-5">
               {recent.map((r) => {
                 const seat = seatOf(r.name);
                 const seated = seat !== -1;

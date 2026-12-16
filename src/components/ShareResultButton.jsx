@@ -17,21 +17,23 @@ export default function ShareResultButton({ game, className = 'btn btn-ghost' })
     try {
       const blob = await generateShareImage(game, photos);
       const file = new File([blob], 'five-crowns.png', { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] }) && window.matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ files: [file] });
-      } else {
-        try {
+      const touch = window.matchMedia('(pointer: coarse)').matches;
+      try {
+        if (touch && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+        else {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
           done = 'copied';
-        } catch {
+        }
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
           const url = URL.createObjectURL(blob);
           Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
           setTimeout(() => URL.revokeObjectURL(url), 10000);
           done = 'saved';
         }
       }
-    } catch (err) {
-      if (err?.name !== 'AbortError') done = 'failed';
+    } catch {
+      done = 'failed';
     }
     setStatus(done);
     if (done !== 'idle') setTimeout(() => setStatus('idle'), 2500);

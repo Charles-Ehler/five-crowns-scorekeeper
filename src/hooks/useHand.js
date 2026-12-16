@@ -34,7 +34,9 @@ export function useHand({ gameId, players, round, saved = null }) {
   }
   const { entries } = current;
   // Whoever was being scored may have just left the game.
-  const step = current.step === 'out' || current.step === null || players.some((p) => p.id === current.step) ? current.step : ask(entries);
+  // With nobody picked, a live hand asks again, in case someone just sat down.
+  const picked = current.step === 'out' || players.some((p) => p.id === current.step);
+  const step = picked || (saved && current.step === null) ? current.step : ask(entries);
 
   useEffect(() => {
     if (!saved && Object.keys(entries).length) saveDraft(gameId, round, entries);

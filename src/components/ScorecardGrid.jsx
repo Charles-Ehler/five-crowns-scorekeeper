@@ -1,4 +1,4 @@
-import { computeTotals, dealerForRound, RANK_INDEX, TOTAL_ROUNDS, wildRankWordForRound } from '../lib/fiveCrowns.js';
+import { computeTotals, RANK_INDEX, TOTAL_ROUNDS, wildRankWordForRound } from '../lib/fiveCrowns.js';
 import { suitForRound } from '../lib/suits.js';
 import Avatar from './Avatar.jsx';
 import Pip from './Pip.jsx';
@@ -10,9 +10,8 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
   const totals = computeTotals(players, rounds);
   const lowest = Math.min(...Object.values(totals));
   const anyFilled = rounds.some((r) => players.some((p) => r.scores?.[p.id]?.filled));
-  // Who dealt is worked out from today's seats, so once someone has joined
-  // late it can't be trusted for earlier hands.
-  const showDealer = !anyFilled;
+  // No dealer marks: only the seats as they are now are stored, so once anyone
+  // has joined or left, who dealt an earlier hand can't be known.
 
   return (
     <div>
@@ -34,7 +33,6 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
           <tbody>
             {Array.from({ length: TOTAL_ROUNDS }, (_, i) => i + 1).map((n) => {
               const round = byNumber.get(n);
-              const dealer = dealerForRound(n, players);
               const suit = suitForRound(n);
               const name = (
                 <>
@@ -61,7 +59,6 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
                         ) : (
                           <span className={entry.filled ? 'text-soft' : ''}>{entry.score}{entry.filled && <sup>*</sup>}</span>
                         )}
-                        {showDealer && dealer.id === p.id && <span className="ml-1 align-super text-[0.65rem] font-semibold text-soft">D<span className="sr-only">ealer</span></span>}
                       </td>
                     );
                   })}
@@ -81,9 +78,7 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
           )}
         </table>
       </div>
-      <p className="mt-2 text-sm">
-        {showDealer ? 'D marks the dealer.' : '* Joined late, so this score was filled in.'}
-      </p>
+      {anyFilled && <p className="mt-2 text-sm">* Joined late, so this score was filled in.</p>}
     </div>
   );
 }

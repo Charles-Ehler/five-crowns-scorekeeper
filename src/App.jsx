@@ -1,8 +1,10 @@
 // Named JSON import: only `version` ends up in the bundle, and Vite hot-reloads
 // it when `npm version` bumps package.json, so the number is never stale.
+import { useLayoutEffect, useRef } from 'react';
 import { version } from '../package.json';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { Moon, ScrollText, Spade, Sun, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { PageGuard } from './components/Loading.jsx';
 import { CrownPip } from './components/Pip.jsx';
 import { useDarkMode } from './hooks/useDarkMode.js';
 import { useFeedback } from './lib/feedback.js';
@@ -32,10 +34,14 @@ export default function App() {
   const { theme, toggleTheme } = useDarkMode();
   const feedback = useFeedback();
   const location = useLocation();
+  const scroller = useRef(null);
+  useLayoutEffect(() => {
+    scroller.current.scrollTop = 0;
+  }, [location.pathname]);
 
   return (
     <div className="room flex h-dvh flex-col overflow-hidden">
-      <header style={{ viewTransitionName: 'app-header' }} className="z-20 shrink-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[max(0.4rem,env(safe-area-inset-top))]">
+      <header style={{ viewTransitionName: 'app-header' }} className="z-30 shrink-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[max(0.4rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-1.5 md:px-6">
           <Link to="/play" className="flex min-h-11 items-center gap-2 font-display text-2xl leading-none">
             <CrownPip className="h-6 w-6" />
@@ -61,8 +67,9 @@ export default function App() {
         </div>
       </header>
 
-      <main className="relative flex-1 overflow-y-auto overflow-x-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      <main ref={scroller} className="relative flex-1 overflow-y-auto overflow-x-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <div key={location.pathname} className="page-in mx-auto w-full max-w-6xl">
+          <PageGuard>
           <Routes location={location}>
             <Route path="/play" element={<PlayTab />} />
             <Route path="/play/new" element={<NewGame />} />
@@ -73,6 +80,7 @@ export default function App() {
             <Route path="/stats/:playerName" element={<PlayerDetail />} />
             <Route path="*" element={<Navigate to="/play" replace />} />
           </Routes>
+          </PageGuard>
         </div>
       </main>
 

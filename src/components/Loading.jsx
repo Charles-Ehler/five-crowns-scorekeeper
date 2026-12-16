@@ -1,3 +1,4 @@
+import { Component } from 'react';
 import { useSlow } from '../hooks/useSlow.js';
 import CardFan from './CardFan.jsx';
 
@@ -12,6 +13,17 @@ export function Trouble({ title, message = 'Check the Wi-Fi, then try again.', c
       {children ?? <button type="button" onClick={() => window.location.reload()} className="btn btn-solid">Try again</button>}
     </div>
   );
+}
+
+// If a page crashes, the header and tabs keep working and the page says so.
+export class PageGuard extends Component {
+  state = { broken: false };
+  static getDerivedStateFromError() {
+    return { broken: true };
+  }
+  render() {
+    return this.state.broken ? <Trouble title="Misdeal" message="This page hit a problem. Saved scores are safe." /> : this.props.children;
+  }
 }
 
 export default function Loading({ label = 'Shuffling the deck' }) {

@@ -17,6 +17,7 @@ import ShareResultButton from '../components/ShareResultButton.jsx';
 import { AddPlayerSheet, RemovePlayerSheet, TableMenu, UndoSheet } from '../components/TableSheets.jsx';
 import { useHand } from '../hooks/useHand.js';
 import { useMedia } from '../hooks/useMedia.js';
+import { useSlow } from '../hooks/useSlow.js';
 import { useStage } from '../hooks/useStage.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { clearDraft, loadDraft } from '../lib/draft.js';
@@ -71,6 +72,8 @@ function Game({ gameId }) {
 }
 
 function Notes({ practice, live, children }) {
+  // Opening a game starts from a local copy for a moment; that's not an outage.
+  const offline = useSlow(!live, 1500);
   return (
     <>
       {practice && (
@@ -80,7 +83,7 @@ function Notes({ practice, live, children }) {
           {children}
         </div>
       )}
-      {!live && (
+      {offline && (
         <p role="status" className="flex items-center gap-2 text-sm font-semibold">
           <WifiOff size={17} className="shrink-0" />
           No connection. Keep typing scores and save when it’s back.
@@ -139,6 +142,13 @@ function Table({ game, live }) {
   useEffect(() => {
     const before = seen.current;
     seen.current = round;
+    if (round < before) {
+      // Undone, here or on another device. Anything half typed was for a hand
+      // that no longer exists, so don't let it run on into this one.
+      clearDraft();
+      setPadOpen(false);
+      setToast({ text: `${wildRankWordForRound(round)} was undone. Score it again` });
+    }
     if (round <= before) return;
     const typed = Object.keys(loadDraft(game.id, before, game.players)).length > 0;
     if (!mine.current && typed) setToast({ text: `${wildRankWordForRound(before)} was saved on another device`, round: before });

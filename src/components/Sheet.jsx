@@ -22,7 +22,12 @@ export default function Sheet({ title, onClose, children }) {
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === ref.current && onClose()}
+      onClick={(e) => {
+        // Only the dimmed area outside closes it, not a near miss between keys.
+        if (e.target !== ref.current) return;
+        const box = ref.current.getBoundingClientRect();
+        if (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right) onClose();
+      }}
     >
       <div className="mb-4 flex items-start justify-between gap-4">
         <h2 className="font-display text-3xl leading-tight">{title}</h2>

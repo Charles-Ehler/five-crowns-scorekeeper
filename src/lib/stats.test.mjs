@@ -91,3 +91,7 @@ test('record ids only change for names with a slash', () => {
   assert.equal(playerDocId(' 50% Bob '), '50% bob');
   assert.equal(playerDocId('A/B'), 'a%2Fb');
 });
+
+test('one person typed twice in an old game is not their own rival', () => {
+  assert.deepEqual(computeStats([game('a', 1, ['Bob', 'bob', 'Ann'], rows(1, 2, 3))]).pairs.filter((p) => !p.names.includes('Ann')), []);
+});

@@ -1,6 +1,6 @@
 import { collection, doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase.js';
-import { correctHand, createPlayerId, recordHand, seatPlayer, undoHand, unseatPlayer } from './fiveCrowns.js';
+import { cleanName, correctHand, createPlayerId, recordHand, seatPlayer, undoHand, unseatPlayer } from './fiveCrowns.js';
 import { playerDocId } from './stats.js';
 import { CURRENT_GAME_KEY } from './storageKeys.js';
 
@@ -113,7 +113,7 @@ export const newGameId = createPlayerId;
 // `id` comes from the caller and stays the same when they tap again after a
 // failure, so a retry can never leave two copies of one game.
 export async function createGame(id, playerNames, { practice = false } = {}) {
-  const names = playerNames.map((n) => n.trim());
+  const names = playerNames.map(cleanName);
   if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) throw new Error('Each player needs a different name');
   const game = { players: names.map((name) => ({ id: createPlayerId(), name })), rounds: [], currentRound: 1, status: 'in_progress', winnerIds: [], completedAt: null };
   if (practice) {
@@ -159,7 +159,7 @@ export async function deleteGame(gameId) {
 
 // Only feeds the "who's playing" list, so it never holds up or fails a game.
 function saveRecentPlayerName(name) {
-  const trimmed = name.trim();
+  const trimmed = cleanName(name);
   setDoc(doc(db, PLAYERS_COLLECTION, playerDocId(trimmed)), { name: trimmed, lastUsedAt: serverTimestamp() }, { merge: true }).catch(() => {});
 }
 

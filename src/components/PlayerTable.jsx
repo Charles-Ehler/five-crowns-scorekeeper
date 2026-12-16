@@ -75,10 +75,10 @@ export default function PlayerTable({ players, focus }) {
                   focus && focus !== key ? 'opacity-60' : '',
                 ].join(' ')}
               >
-                <td className="px-3 py-2.5">
-                  <Link to={`/stats/${encodeURIComponent(p.name)}`} viewTransition className="flex min-h-11 items-center gap-2.5">
+                <td className="px-2 py-2.5 md:px-3">
+                  <Link to={`/stats/${encodeURIComponent(p.name)}`} viewTransition className="flex min-h-11 items-center gap-2">
                     <Avatar name={p.name} className="h-9 w-9 text-sm" />
-                    <span className="max-w-28 truncate font-semibold text-fg md:max-w-48">{p.name}</span>
+                    <span className="max-w-20 truncate font-semibold text-fg md:max-w-48">{p.name}</span>
                     {p.currentStreak >= 2 && (
                       <span title={`${p.currentStreak} wins in a row`} className="flex items-center text-xs font-bold text-[var(--tone-heart)]">
                         <Flame size={13} fill="currentColor" />
@@ -93,13 +93,13 @@ export default function PlayerTable({ players, focus }) {
                   return (
                     <td
                       key={c.key}
-                      className={`px-3 py-2.5 text-right ${c.wide ? 'hidden md:table-cell' : ''} ${isBest ? 'font-bold text-gold-text' : 'text-fg'}`}
+                      className={`px-2 py-2.5 md:px-3 text-right ${c.wide ? 'hidden md:table-cell' : ''} ${isBest ? 'font-bold text-gold-text' : 'text-fg'}`}
                     >
                       {c.format ? c.format(v) : v}
                     </td>
                   );
                 })}
-                <td className="hidden px-3 py-2.5 lg:table-cell">
+                <td className="hidden px-2 py-2.5 md:px-3 lg:table-cell">
                   <span className="flex justify-end gap-1">
                     {p.history.slice(0, FORM_LENGTH).reverse().map((g) => (
                       <span

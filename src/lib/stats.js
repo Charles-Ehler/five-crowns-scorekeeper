@@ -169,6 +169,7 @@ export function computeStats(games) {
       for (let j = i + 1; j < game.players.length; j += 1) {
         const a = game.players[i];
         const b = game.players[j];
+        if (playerKey(a.name) === playerKey(b.name)) continue; // one person typed twice
         const key = pairKeyFor(a.name, b.name);
         if (!pairStats.has(key)) {
           pairStats.set(key, { names: [a.name, b.name], games: 0, wins: {}, matches: [] });

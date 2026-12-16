@@ -119,7 +119,7 @@ export default function PlayerDetail() {
   player.history.forEach((g) => {
     placementCounts[g.placement - 1] = (placementCounts[g.placement - 1] ?? 0) + 1;
   });
-  const maxPlacementCount = Math.max(1, ...placementCounts.map((c) => c ?? 0));
+  const maxPlacementCount = Math.max(1, ...Array.from(placementCounts, (c) => c ?? 0));
 
   // Every opponent they've shared a finished game with, busiest rivalry first.
   const rivals = stats.pairs
@@ -188,7 +188,7 @@ export default function PlayerDetail() {
 
       <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-6">
         {player.history.length >= 2 && (
-          <Section title="Lately" hint={`${player.history.length > TREND_GAMES ? `Last ${TREND_GAMES} games` : 'Every game'}, higher is better. Gold dots are wins.`}>
+          <Section title="Lately" hint={`${player.history.length > TREND_GAMES ? `Last ${TREND_GAMES} games` : 'Every game'}. The higher the dot, the better the score. Gold dots are wins.`}>
             <TrendChart name={player.name} history={player.history} average={player.average} />
           </Section>
         )}

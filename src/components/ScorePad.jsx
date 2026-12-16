@@ -27,7 +27,10 @@ export default function ScorePad({ hand, players, colors, round, saveLabel = 'Sa
   const { step, ready } = hand;
   const active = players.find((p) => p.id === step);
   const entry = active && hand.entryOf(active.id);
-  const list = cards.id === step ? cards.list : [];
+  // The counted cards only stand while they still add up to the score shown.
+  // Otherwise (a new hand, or a typed-over score) counting starts fresh.
+  const counted = String(cards.list.reduce((sum, c) => sum + c.value, 0));
+  const list = cards.id === step && entry?.score === counted ? cards.list : [];
 
   function count(next) {
     setCards({ id: step, list: next });

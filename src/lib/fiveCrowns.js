@@ -151,8 +151,10 @@ function keepDealer(players, round, dealerId) {
   return [...players.slice(shift), ...players.slice(0, shift)];
 }
 
+export const cleanName = (name) => name.trim().replace(/\s+/g, ' ');
+
 export function seatPlayer(game, name, fillMode) {
-  const trimmed = name.trim();
+  const trimmed = cleanName(name);
   if (game.status === 'complete') throw new Error('This game is finished');
   if (!trimmed) throw new Error('Type a name');
   if (game.players.length >= MAX_PLAYERS) throw new Error(`Games are capped at ${MAX_PLAYERS} players`);
