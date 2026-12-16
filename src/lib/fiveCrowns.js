@@ -18,7 +18,9 @@ export function wildRankWordForRound(round) {
 }
 
 export function createPlayerId() {
-  return crypto.randomUUID();
+  // Browsers only offer randomUUID on https or localhost; the fallback covers
+  // trying the demo from a phone over Wi-Fi, and old iPads.
+  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export function computeTotals(players, rounds) {

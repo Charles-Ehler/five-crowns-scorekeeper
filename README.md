@@ -15,7 +15,7 @@ npm install
 npm run demo
 ```
 
-Opens on http://localhost:5180/five-crowns-scorekeeper/ with made-up players and games kept in that browser only. It cannot reach Firebase. Add `?offline` before the `#` to see the no-connection screens.
+Opens on http://localhost:5180/five-crowns-scorekeeper/ with made-up players and games kept in that browser only. It cannot reach Firebase. Add `?offline` before the `#` to see the no-connection screens. To try it on a phone on the same Wi-Fi, run `npm run demo -- --host` and open the Network address it prints.
 
 ## Checks
 
