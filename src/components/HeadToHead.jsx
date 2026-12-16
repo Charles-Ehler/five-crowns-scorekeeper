@@ -24,7 +24,7 @@ export default function HeadToHead({ players, pairs, focus }) {
 
   return (
     <div className="space-y-3">
-      <div role="region" aria-label="Head to head" tabIndex={0} className="overflow-x-auto rounded-3xl bg-surface p-2">
+      <div role="region" aria-label="Head to head" tabIndex={0} className="relative overflow-x-auto rounded-3xl bg-surface p-2">
         <table className="mx-auto border-separate border-spacing-1">
           <thead>
             <tr>

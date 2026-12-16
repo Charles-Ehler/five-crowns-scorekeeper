@@ -34,7 +34,7 @@ function Replay({ game, colors }) {
 
   const where = round === 0 ? 'Before the first deal' : `After ${wildRankWordForRound(round)}`;
   return (
-    <div className="grid gap-4 md:grid-cols-2 md:items-start md:gap-6">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-6">
       <section className="rounded-3xl bg-surface p-4">
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 className="font-display text-3xl">Replay</h2>

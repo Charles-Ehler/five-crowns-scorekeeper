@@ -34,5 +34,5 @@ export const storage = getStorage(app);
 // Test-only: VITE_USE_EMULATOR=1 points the app at a local Firestore
 // emulator (used to check the security rules). Never set in the real build.
 if (import.meta.env.VITE_USE_EMULATOR === '1') {
-  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  connectFirestoreEmulator(db, '127.0.0.1', Number(import.meta.env.VITE_EMULATOR_PORT ?? 8080));
 }

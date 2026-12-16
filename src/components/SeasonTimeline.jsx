@@ -32,7 +32,7 @@ export default function SeasonTimeline({ games, focus }) {
     .map(([i, r]) => `${x(i)},${y(r.total).toFixed(1)}`);
 
   return (
-    <div ref={scroller} role="region" aria-label="Final totals in every game" tabIndex={0} className="overflow-x-auto rounded-3xl bg-surface p-2">
+    <div ref={scroller} role="region" aria-label="Final totals in every game" tabIndex={0} className="relative overflow-x-auto rounded-3xl bg-surface p-2">
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: W, minWidth: '100%' }}>
         {[yMin, Math.round((yMin + yMax) / 2), yMax].map((t, i) => (
           <g key={i}>

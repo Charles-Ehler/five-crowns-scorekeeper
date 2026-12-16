@@ -27,11 +27,12 @@ export default function CrownTally({ players, focus, onFocus }) {
               ].join(' ')}
             >
               <Avatar name={p.name} />
-              <span className="w-24 shrink-0 truncate font-semibold text-fg">{p.name}</span>
-              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
-                {p.wins === 0 && <span className="text-sm text-soft">No crowns yet</span>}
+              <span className="w-24 shrink-0 md:w-32 truncate font-semibold text-fg">{p.name}</span>
+              <span className="flex min-w-0 flex-1 items-center pr-3">
+                {p.wins === 0 && <span className="text-sm text-soft">None yet</span>}
                 {Array.from({ length: Math.min(p.wins, MAX_DRAWN) }, (_, i) => (
-                  <CrownPip key={i} className="h-5 w-5 text-gold [filter:drop-shadow(0_1px_0_var(--color-ink))]" />
+                  // Crowns overlap like a held hand when there isn't room for them all.
+                  <span key={i} className="min-w-0 flex-[0_1_1.4rem]"><CrownPip className="h-5 w-5 max-w-none text-gold [filter:drop-shadow(0_1px_0_var(--color-ink))]" /></span>
                 ))}
                 {p.wins > MAX_DRAWN && <span className="ml-1 text-sm font-bold">+{p.wins - MAX_DRAWN}</span>}
               </span>

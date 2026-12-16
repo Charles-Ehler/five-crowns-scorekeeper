@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#111318"/>
-  <rect x="96" y="120" width="190" height="266" rx="22" fill="#d7263d" transform="rotate(-12 191 253)"/>
-  <rect x="226" y="120" width="190" height="266" rx="22" fill="#1e63d6" transform="rotate(12 321 253)"/>
-  <rect x="161" y="104" width="190" height="266" rx="22" fill="#ffffff"/>
-  <path d="M196 290 L208 206 L240 248 L256 188 L272 248 L304 206 L316 290 Z" fill="#f4b400"/>
-  <rect x="194" y="302" width="124" height="18" rx="9" fill="#f4b400"/>
+  <rect width="512" height="512" fill="#1e1526"/>
+  <g transform="rotate(7 256 256)">
+    <rect x="144" y="96" width="224" height="320" rx="30" fill="#fdfcfe"/>
+    <rect x="172" y="124" width="168" height="264" rx="12" fill="#8e2f9e"/>
+    <path d="M172 276 L340 236" stroke="#fdfcfe" stroke-width="7"/>
+    <g fill="#f2ae1c"><path d="M204 222 L194 158 L228 184 L256 142 L284 184 L318 158 L308 222 Z"/></g>
+    <g fill="#f2ae1c" transform="rotate(180 256 256)"><path d="M204 222 L194 158 L228 184 L256 142 L284 184 L318 158 L308 222 Z"/></g>
+  </g>
 </svg>

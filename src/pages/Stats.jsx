@@ -131,7 +131,7 @@ export default function Stats() {
         </p>
       </header>
 
-      <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[1.4fr_1fr]">
         <section className="rounded-3xl bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 px-2">
             <h2 className="font-display text-3xl">Crowns won</h2>
@@ -161,7 +161,7 @@ export default function Stats() {
         <PlayerTable players={shown} focus={focus} />
       </Section>
 
-      <div className="grid gap-10 md:grid-cols-2 md:gap-6">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-6">
         <Section className="min-w-0" title="Head to head" hint="Read across: wins against each person, in games they both played.">
           <HeadToHead key={scope} players={shown} pairs={stats.pairs.filter((p) => p.names.every((n) => shownKeys.has(playerKey(n))))} focus={focus} />
         </Section>

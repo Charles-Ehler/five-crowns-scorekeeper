@@ -7,7 +7,7 @@ import Sheet, { ConfirmSheet } from './Sheet.jsx';
 
 function Row({ icon: Icon, label, hint, ...props }) {
   return (
-    <button type="button" className="press flex min-h-14 w-full items-center gap-4 rounded-xl px-2 text-left disabled:opacity-50" {...props}>
+    <button type="button" className="press flex min-h-14 w-full items-center gap-4 rounded-xl px-2 py-2 text-left leading-snug disabled:opacity-50" {...props}>
       <Icon size={22} className="shrink-0" />
       <span>
         <span className="block font-bold">{label}</span>

@@ -115,7 +115,7 @@ export default function History() {
       {unfinished.length > 0 && (
         <section>
           <h2 className="mb-2 font-display text-3xl">Still on the table</h2>
-          <ul className="grid gap-3 md:grid-cols-2">{unfinished.map((g) => <Unfinished key={g.id} game={g} />)}</ul>
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">{unfinished.map((g) => <Unfinished key={g.id} game={g} />)}</ul>
         </section>
       )}
       {[...months].map(([label, list]) => (

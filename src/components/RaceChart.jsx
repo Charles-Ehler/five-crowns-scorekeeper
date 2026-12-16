@@ -2,7 +2,7 @@ import { RANK_INDEX, TOTAL_ROUNDS } from '../lib/fiveCrowns.js';
 import { seatColors } from '../lib/suits.js';
 const W = 340;
 const H = 190;
-const PAD = { l: 28, r: 78, t: 10, b: 24 };
+const PAD = { l: 28, r: 92, t: 10, b: 24 };
 const LABEL_GAP = 13;
 
 function cumulativeSeries(players, rounds, upToRound) {
@@ -49,7 +49,7 @@ export default function RaceChart({ players, rounds, upToRound }) {
   labels.forEach((l, i) => { l.ly = Math.max(PAD.t + i * LABEL_GAP, l.ly - spill); });
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Running totals after ${shownRound} ${shownRound === 1 ? 'hand' : 'hands'}. ${series.map((s) => `${s.player.name} ${s.total}`).join(', ')}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="max-h-80 w-full" role="img" aria-label={`Running totals after ${shownRound} ${shownRound === 1 ? 'hand' : 'hands'}. ${series.map((s) => `${s.player.name} ${s.total}`).join(', ')}`}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} className="stroke-line" strokeDasharray="2 4" />
@@ -88,7 +88,7 @@ export default function RaceChart({ players, rounds, upToRound }) {
           y={s.ly + 3}
           className="fill-fg text-[12px] font-bold"
         >
-          {s.player.name.length > 7 ? `${s.player.name.slice(0, 6)}…` : s.player.name} {s.total}
+          {s.player.name.length > 8 ? `${s.player.name.slice(0, 6)}…` : s.player.name} {s.total}
         </text>
       ))}
     </svg>

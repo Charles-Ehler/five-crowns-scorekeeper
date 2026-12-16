@@ -92,7 +92,7 @@ function Notes({ practice, live, children }) {
 
 function Toast({ toast, onFix, onClose }) {
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 md:bottom-6">
+    <div role="status" className="pointer-events-none fixed inset-x-0 !m-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 md:bottom-6">
       {toast && (
         <div key={toast.text} className="rise pointer-events-auto flex items-center gap-1 rounded-2xl bg-ink py-1 pl-4 pr-1 font-semibold text-white ring-1 ring-white/25">
           {toast.text}
@@ -160,7 +160,10 @@ function Table({ game, live }) {
       setToast({ text: `${wildRankWordForRound(round)} saved`, round });
     } catch (err) {
       mine.current = false;
-      setError(err.message);
+      // Two people saved at the same moment and the other one landed first. The
+      // table has already moved on, so the pad isn't there to show an error.
+      if (seen.current > round) setToast({ text: `${wildRankWordForRound(round)} was saved on another device`, round });
+      else setError(err.message);
     } finally {
       setSaving(false);
     }
@@ -193,7 +196,7 @@ function Table({ game, live }) {
   );
 
   return (
-    <div className={`space-y-5 px-4 pt-1 md:space-y-6 md:px-6 md:pb-8 ${scoring ? 'pb-[26rem]' : 'pb-24'}`}>
+    <div className={`space-y-5 px-4 pt-1 md:space-y-6 short:!space-y-2 md:px-6 md:pb-8 ${scoring ? 'pb-[26rem]' : 'pb-24'}`}>
       {!scoring && (
         <Notes practice={practice} live={live}>
           <button type="button" onClick={() => save(randomScores(game))} disabled={saving} className="press min-h-11 px-2 font-bold underline underline-offset-4">Deal a random hand</button>
@@ -205,24 +208,24 @@ function Table({ game, live }) {
       ) : (
         <>
           <section className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">Hand {round} of {TOTAL_ROUNDS}</p>
+            <div className="min-w-0 flex-1 short:flex short:items-baseline short:gap-4">
+              <p className="font-semibold short:hidden">Hand {round} of {TOTAL_ROUNDS}</p>
               <h1 className="font-display">
-                <span className="block text-[4.6rem] leading-[0.8] md:text-[7.5rem]">{word}</span>{' '}
-                <span className="block pt-2 text-3xl leading-none md:text-5xl">are wild</span>
+                <span className="block text-[4.6rem] leading-[0.8] md:text-[7.5rem] short:inline short:!text-3xl">{word}</span>{' '}
+                <span className="block pt-2 text-3xl leading-none md:text-5xl short:inline short:!text-3xl">are wild</span>
               </h1>
-              <p className="mt-3 text-lg leading-snug"><b>{dealerForRound(round, game.players).name}</b> deals {cardsDealtForRound(round)} cards</p>
+              <p className="mt-3 text-lg leading-snug short:mt-0"><b>{dealerForRound(round, game.players).name}</b> deals {cardsDealtForRound(round)} cards</p>
             </div>
-            <PlayingCard key={round} round={round} className="dealt mt-3 text-[11px] md:text-[17px]" />
+            <PlayingCard key={round} round={round} className="dealt mt-3 text-[11px] md:text-[17px] short:hidden" />
             <button type="button" onClick={() => setSheet('menu')} aria-label="Game options" className="press btn-ghost flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
               <Ellipsis size={22} />
             </button>
           </section>
-          <RoundRail rounds={game.rounds} currentRound={round} onSelect={(r) => setSheet({ fix: r })} />
+          <div className="short:hidden"><RoundRail rounds={game.rounds} currentRound={round} onSelect={(r) => setSheet({ fix: r })} /></div>
         </>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_21rem] md:items-start lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_21rem] md:items-start lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           <Seats game={game} hand={hand} colors={colors} activeId={wide || padOpen ? hand.step : null} onPick={pick} tight={wide ? undefined : scoring && game.players.length > 4} />
           {race}
@@ -232,14 +235,14 @@ function Table({ game, live }) {
       {!scoring && game.rounds.length > 0 && <ScoreSheet game={game} colors={colors} onFix={(r) => setSheet({ fix: r })} />}
 
       {!wide && !padOpen && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 px-4 pb-3">
-          <button type="button" onClick={() => setPadOpen(true)} className="btn btn-stage min-h-14 w-full text-lg ring-2 ring-ink">
+        <div className="dock">
+          <button type="button" onClick={() => setPadOpen(true)} className="btn btn-stage min-h-14 w-full text-lg shadow-lg">
             {hand.ready ? `Check and save ${word}` : hand.started ? `Keep scoring ${word}` : `Score ${word}`}
           </button>
         </div>
       )}
       {scoring && (
-        <section aria-label="Score pad" className="rise fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-fg">
+        <section aria-label="Score pad" className="rise fixed inset-x-0 bottom-0 z-40 !m-0 rounded-t-3xl bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-fg">
           <button type="button" onClick={() => setPadOpen(false)} className="press mx-auto flex h-11 items-center px-6 text-sm font-semibold text-soft">Back to the table</button>
           {pad}
         </section>
@@ -337,7 +340,7 @@ function Finished({ game, live }) {
           <ShareResultButton game={game} />
         </div>
       </section>
-      <div className="grid gap-8 md:grid-cols-2 md:gap-6">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-6">
         <section>
           <h2 className="mb-2 font-display text-3xl">Final table</h2>
           <FinalTable game={game} colors={colors} />

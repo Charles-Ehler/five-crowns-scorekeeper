@@ -39,7 +39,7 @@ function Stat({ value, label }) {
   return (
     <div className="flex flex-col-reverse px-4 py-4">
       <dt className="text-sm text-soft">{label}</dt>
-      <dd className="text-4xl font-extrabold leading-none tabular-nums">{value}</dd>
+      <dd className="text-4xl font-extrabold leading-none">{value}</dd>
     </div>
   );
 }
@@ -186,7 +186,7 @@ export default function PlayerDetail() {
         </dl>
       </div>
 
-      <div className="grid gap-10 md:grid-cols-2 md:gap-6">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-6">
         {player.history.length >= 2 && (
           <Section title="Lately" hint={`${player.history.length > TREND_GAMES ? `Last ${TREND_GAMES} games` : 'Every game'}, higher is better. Gold dots are wins.`}>
             <TrendChart name={player.name} history={player.history} average={player.average} />

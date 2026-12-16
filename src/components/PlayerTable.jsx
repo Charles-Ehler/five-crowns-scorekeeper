@@ -43,7 +43,7 @@ export default function PlayerTable({ players, focus }) {
   );
 
   return (
-    <div role="region" aria-label="Player table" tabIndex={0} className="overflow-x-auto rounded-3xl bg-surface">
+    <div role="region" aria-label="Player table" tabIndex={0} className="relative overflow-x-auto rounded-3xl bg-surface">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-line text-soft">
@@ -78,7 +78,7 @@ export default function PlayerTable({ players, focus }) {
                 <td className="px-3 py-2.5">
                   <Link to={`/stats/${encodeURIComponent(p.name)}`} viewTransition className="flex min-h-11 items-center gap-2.5">
                     <Avatar name={p.name} className="h-9 w-9 text-sm" />
-                    <span className="truncate font-semibold text-fg">{p.name}</span>
+                    <span className="max-w-28 truncate font-semibold text-fg md:max-w-48">{p.name}</span>
                     {p.currentStreak >= 2 && (
                       <span title={`${p.currentStreak} wins in a row`} className="flex items-center text-xs font-bold text-[var(--tone-heart)]">
                         <Flame size={13} fill="currentColor" />
@@ -93,7 +93,7 @@ export default function PlayerTable({ players, focus }) {
                   return (
                     <td
                       key={c.key}
-                      className={`px-3 py-2.5 text-right tabular-nums ${c.wide ? 'hidden md:table-cell' : ''} ${isBest ? 'font-bold text-gold-text' : 'text-fg'}`}
+                      className={`px-3 py-2.5 text-right ${c.wide ? 'hidden md:table-cell' : ''} ${isBest ? 'font-bold text-gold-text' : 'text-fg'}`}
                     >
                       {c.format ? c.format(v) : v}
                     </td>

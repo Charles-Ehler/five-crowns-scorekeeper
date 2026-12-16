@@ -35,13 +35,13 @@ export default function App() {
 
   return (
     <div className="room flex h-dvh flex-col overflow-hidden">
-      <header style={{ viewTransitionName: 'app-header' }} className="z-20 shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.4rem,env(safe-area-inset-top))]">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 py-1.5 md:px-2">
+      <header style={{ viewTransitionName: 'app-header' }} className="z-20 shrink-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[max(0.4rem,env(safe-area-inset-top))]">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-1.5 md:px-6">
           <Link to="/play" className="flex min-h-11 items-center gap-2 font-display text-2xl leading-none">
             <CrownPip className="h-6 w-6" />
             Five Crowns
           </Link>
-          <span className="text-xs tabular-nums">{version}</span>
+          <span className="text-xs opacity-80">{version}</span>
           <nav aria-label="Main" className="ml-auto hidden gap-1 md:flex">
             {TABS.map(({ to, label, Icon }) => (
               <NavLink key={to} to={to} viewTransition className={({ isActive }) => `press flex min-h-11 items-center gap-2 rounded-xl px-4 font-bold ${isActive ? 'btn-ghost' : ''}`}>

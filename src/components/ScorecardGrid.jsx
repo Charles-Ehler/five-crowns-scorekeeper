@@ -16,7 +16,7 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-3xl bg-surface text-fg" role="region" aria-label="Score sheet" tabIndex={0}>
+      <div className="relative overflow-x-auto rounded-3xl bg-surface text-fg" role="region" aria-label="Score sheet" tabIndex={0}>
         <table className="w-full min-w-max tabular-nums">
           <thead>
             <tr className="border-b border-line">
@@ -46,7 +46,7 @@ export default function ScorecardGrid({ players, rounds, colors, onEditRound }) 
                 <tr key={n} className="border-b border-line last:border-0">
                   <th scope="row" className={`sticky left-0 z-10 bg-surface p-0 text-left ${round ? '' : 'text-soft'}`}>
                     {round && onEditRound ? (
-                      <button type="button" onClick={() => onEditRound(n)} aria-label={`Fix ${wildRankWordForRound(n)}`} className="press flex min-h-11 w-full items-center gap-1.5 px-3 -outline-offset-4">{name}</button>
+                      <button type="button" onClick={() => onEditRound(n)} aria-label={`${name}, fix ${wildRankWordForRound(n)}`} className="press flex min-h-11 w-full items-center gap-1.5 px-3 -outline-offset-4">{name}</button>
                     ) : (
                       <span className="flex min-h-11 items-center gap-1.5 px-3"><span className="sr-only">{wildRankWordForRound(n)}</span>{name}</span>
                     )}

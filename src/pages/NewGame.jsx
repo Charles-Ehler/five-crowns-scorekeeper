@@ -5,6 +5,7 @@ import Avatar from '../components/Avatar.jsx';
 import CourtCard from '../components/CourtCard.jsx';
 import { appCheckEnabled } from '../firebase.js';
 import { useGames, usePlayers } from '../hooks/useLive.js';
+import { useMedia } from '../hooks/useMedia.js';
 import { useSlow } from '../hooks/useSlow.js';
 import { MAX_PLAYERS, MIN_PLAYERS, wildRankWordForRound } from '../lib/fiveCrowns.js';
 import { timestampMs } from '../lib/gameSummary.js';
@@ -24,7 +25,7 @@ function LiveNow({ games }) {
   return (
     <section>
       <h2 className="mb-2 font-display text-3xl">At the table now</h2>
-      <ul className="grid gap-2 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {live.map((g) => {
           const suit = suitForRound(g.currentRound);
           return (
@@ -55,6 +56,7 @@ export default function NewGame() {
   const [busy, setBusy] = useState(false);
   const [gameId] = useState(newGameId);
   const inputRef = useRef(null);
+  const wide = useMedia('(min-width: 768px)');
   const slow = useSlow(players === undefined);
 
   const recent = (players ?? []).slice(0, RECENT);
@@ -104,17 +106,27 @@ export default function NewGame() {
     }
   }
 
+  const go = (
+    <div className="space-y-2">
+      {problem && <p role="alert" className="rounded-xl bg-heart px-4 py-3 font-semibold text-white">{problem}</p>}
+      <button type="button" onClick={() => start(false)} disabled={!canStart || busy} className="btn btn-solid min-h-14 w-full text-lg disabled:!bg-sunk disabled:!text-soft disabled:!opacity-100">
+        {busy ? 'Dealing…' : canStart ? `Deal ${names.length} players in` : names.length ? 'Seat one more to start' : 'Seat two or more to start'}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="space-y-8 px-4 pb-36 pt-2 md:px-6">
+    <div className="space-y-8 px-4 pb-32 pt-2 md:px-6 md:pb-10">
       <LiveNow games={games} />
 
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start lg:grid-cols-[minmax(0,1fr)_23rem]">
         <section>
           <h1 className="font-display text-5xl leading-none md:text-7xl">Who’s playing?</h1>
           <p className="mt-2 text-soft">Tap people in the order they’re sitting.</p>
           {names.length === 0 && lastNames && (
-            <button type="button" onClick={() => setNames([...lastNames.slice(1), lastNames[0]])} className="btn btn-quiet mt-4 w-full !whitespace-normal py-2 text-left sm:w-auto">
-              Same as last time: {lastNames.join(', ')}
+            <button type="button" onClick={() => setNames([...lastNames.slice(1), lastNames[0]])} className="press mt-4 block min-h-14 w-full rounded-2xl bg-sunk px-4 py-2 text-left sm:w-auto">
+              <span className="block font-bold">Same as last time</span>
+              <span className="block text-sm text-soft">{lastNames.join(', ')}</span>
             </button>
           )}
 
@@ -134,7 +146,7 @@ export default function NewGame() {
                         <CourtCard name={r.name} className="text-[11px]" />
                       </span>
                       {seated && <span className="absolute right-0 top-0 flex h-8 w-8 items-center justify-center rounded-full bg-fg font-extrabold text-canvas ring-4 ring-canvas">{seat + 1}</span>}
-                      <span className="mt-2 w-full truncate text-center font-bold">{r.name}</span>
+                      <span className="mt-2 line-clamp-2 w-full break-words text-center font-bold leading-tight">{r.name}</span>
                     </button>
                   </li>
                 );
@@ -148,7 +160,7 @@ export default function NewGame() {
           </form>
         </section>
 
-        <section className="rounded-3xl bg-surface p-4">
+        <section className="rounded-3xl bg-surface p-4 md:sticky md:top-2">
           <div className="flex min-h-11 items-center justify-between gap-2">
             <h2 className="font-display text-3xl">Deal order</h2>
             {names.length > 1 && <button type="button" onClick={cutForDeal} className="press flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold"><Dices size={18} />Random dealer</button>}
@@ -173,6 +185,7 @@ export default function NewGame() {
               ))}
             </ol>
           )}
+          {wide && <div className="mb-2 mt-4">{go}</div>}
           <button type="button" onClick={() => start(true)} disabled={busy} className="press mt-3 min-h-11 w-full text-left text-sm disabled:opacity-40">
             <span className="block font-bold underline underline-offset-4">Play a practice game</span>
             <span className="mt-1 block text-soft">{canStart ? 'With this table.' : 'With four people picked for you.'} Never saved to History or Stats.</span>
@@ -186,14 +199,7 @@ export default function NewGame() {
         </p>
       )}
 
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 px-4 pb-3 md:bottom-0 md:pb-6">
-        <div className="mx-auto max-w-md space-y-2">
-          {problem && <p role="alert" className="rounded-xl bg-heart px-4 py-3 font-semibold text-white">{problem}</p>}
-          <button type="button" onClick={() => start(false)} disabled={!canStart || busy} className="btn btn-solid min-h-14 w-full text-lg ring-2 ring-canvas disabled:!bg-sunk disabled:!text-soft disabled:!opacity-100">
-            {busy ? 'Dealing…' : canStart ? `Deal ${names.length} players in` : names.length ? 'Seat one more to start' : 'Seat two or more to start'}
-          </button>
-        </div>
-      </div>
+      {!wide && <div className="dock">{go}</div>}
     </div>
   );
 }

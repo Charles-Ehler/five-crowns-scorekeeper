@@ -13,7 +13,7 @@ export default function RoundRail({ rounds, currentRound, onSelect }) {
         return (
           <li key={rank} aria-current={now ? 'step' : undefined}>
             {played.has(round) ? (
-              <button type="button" onClick={() => onSelect(round)} aria-label={`Fix ${wildRankWordForRound(round)}`} className={`press btn-ghost ${cell}`}>{rank}</button>
+              <button type="button" onClick={() => onSelect(round)} aria-label={`${rank}, fix ${wildRankWordForRound(round)}`} className={`press btn-ghost ${cell}`}>{rank}</button>
             ) : (
               <span className={`${cell} ${now ? 'stock -translate-y-1' : ''}`}>{rank}</span>
             )}
