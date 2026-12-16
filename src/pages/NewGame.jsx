@@ -146,7 +146,7 @@ export default function NewGame() {
                   <li key={r.id} className="flex justify-center">
                     <button type="button" onClick={() => toggle(r.name)} disabled={full && !seated} aria-pressed={seated} className="press group relative flex w-full flex-col items-center rounded-xl disabled:opacity-40">
                       <span className={`transition-transform duration-200 ease-out ${seated ? '-translate-y-1' : ''}`}>
-                        <CourtCard name={r.name} className="text-[12px]" />
+                        <CourtCard name={r.name} color={seated ? colors[`${seat}-`] : undefined} className="text-[12px]" />
                       </span>
                       {seated && <span className="absolute left-1/2 top-[5.2rem] flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full bg-stock text-xl font-extrabold text-ink">{seat + 1}</span>}
                       <span className="mt-2 line-clamp-2 w-full break-words text-center text-lg font-bold leading-tight">{r.name}</span>
