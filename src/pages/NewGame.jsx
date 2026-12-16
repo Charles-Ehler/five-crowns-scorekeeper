@@ -24,7 +24,7 @@ function LiveNow({ games }) {
   if (!live.length) return null;
   return (
     <section>
-      <h2 className="mb-2 font-display text-3xl">At the table now</h2>
+      <h2 className="mb-2 font-display text-2xl">At the table now</h2>
       <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {live.map((g) => {
           const suit = suitForRound(g.currentRound);
@@ -32,7 +32,7 @@ function LiveNow({ games }) {
             <li key={g.id}>
               <Link to={`/play/${g.id}`} className="press flex items-center gap-3 rounded-2xl p-4" style={{ background: colorVar(suit), color: onColorVar(suit) }}>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-2xl leading-tight">{wildRankWordForRound(g.currentRound)} are wild</span>
+                  <span className="block font-display text-xl leading-tight">{wildRankWordForRound(g.currentRound)} are wild</span>
                   <span className="block truncate">{g.players.map((p) => p.name).join(', ')}</span>
                 </span>
                 <span className="flex items-center font-bold">Join<ChevronRight size={20} /></span>
@@ -121,7 +121,7 @@ export default function NewGame() {
 
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start lg:grid-cols-[minmax(0,1fr)_23rem]">
         <section>
-          <h1 className="font-display text-5xl leading-none md:text-7xl">Who’s playing?</h1>
+          <h1 className="font-display text-4xl leading-none md:text-6xl">Who’s playing?</h1>
           <p className="mt-2 text-soft">Tap people in the order they’re sitting.</p>
           {names.length === 0 && lastNames && (
             <button type="button" onClick={() => setNames([...lastNames.slice(1), lastNames[0]])} className="press mt-4 block min-h-14 w-full rounded-2xl bg-sunk px-4 py-2 text-left sm:w-auto">
@@ -142,11 +142,11 @@ export default function NewGame() {
                 return (
                   <li key={r.id} className="flex justify-center">
                     <button type="button" onClick={() => toggle(r.name)} disabled={full && !seated} aria-pressed={seated} className="press group relative flex w-full flex-col items-center rounded-xl disabled:opacity-40">
-                      <span className={`transition-transform duration-200 ease-out ${seated ? '-translate-y-1.5 -rotate-3' : ''}`}>
+                      <span className={`transition-transform duration-200 ease-out ${seated ? '-translate-y-1' : ''}`}>
                         <CourtCard name={r.name} className="text-[11px]" />
                       </span>
-                      {seated && <span className="absolute right-0 top-0 flex h-8 w-8 items-center justify-center rounded-full bg-fg font-extrabold text-canvas ring-4 ring-canvas">{seat + 1}</span>}
-                      <span className="mt-2 line-clamp-2 w-full break-words text-center font-bold leading-tight">{r.name}</span>
+                      {seated && <span className="absolute left-1/2 top-[4.7rem] flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full bg-stock text-xl font-extrabold text-ink">{seat + 1}</span>}
+                      <span className="mt-2 line-clamp-2 w-full break-words text-center text-lg font-bold leading-tight">{r.name}</span>
                     </button>
                   </li>
                 );
@@ -162,7 +162,7 @@ export default function NewGame() {
 
         <section className="rounded-3xl bg-surface p-4 md:sticky md:top-2">
           <div className="flex min-h-11 items-center justify-between gap-2">
-            <h2 className="font-display text-3xl">Deal order</h2>
+            <h2 className="font-display text-2xl">Deal order</h2>
             {names.length > 1 && <button type="button" onClick={cutForDeal} className="press flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold"><Dices size={18} />Random dealer</button>}
           </div>
           {names.length === 0 ? (

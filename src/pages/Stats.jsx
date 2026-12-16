@@ -31,7 +31,7 @@ function Section({ title, hint, children, className = '' }) {
   return (
     <section className={className}>
       <div className="mb-3">
-        <h2 className="font-display text-3xl">{title}</h2>
+        <h2 className="font-display text-2xl">{title}</h2>
         {hint && <p className="text-soft">{hint}</p>}
       </div>
       {children}
@@ -125,7 +125,7 @@ export default function Stats() {
   return (
     <div className="space-y-10 px-4 pb-10 pt-2 md:px-6">
       <header>
-        <h1 className="font-display text-5xl leading-[0.95] md:text-7xl">{leaders.length === 1 ? `${leaders[0]} has the most crowns` : `${listNames(leaders)} share the lead`}</h1>
+        <h1 className="font-display text-4xl leading-[0.95] md:text-6xl">{leaders.length === 1 ? `${leaders[0]} has the most crowns` : `${listNames(leaders)} share the lead`}</h1>
         <p className="mt-2 text-soft">
           {stats.totalGames} {stats.totalGames === 1 ? 'game' : 'games'}{completed[0].createdAt ? ` since ${formatDate(completed[0].createdAt)}` : ''}. Last one {formatRelativeDate(last.createdAt) || 'a while ago'}.
         </p>
@@ -134,7 +134,7 @@ export default function Stats() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[1.4fr_1fr]">
         <section className="rounded-3xl bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 px-2">
-            <h2 className="font-display text-3xl">Crowns won</h2>
+            <h2 className="font-display text-2xl">Crowns won</h2>
             {canFilter && (
               <div className="flex gap-1" role="group" aria-label="Which players to show">
                 {[['regulars', 'Regulars'], ['everyone', 'Everyone']].map(([key, label]) => (
@@ -152,7 +152,7 @@ export default function Stats() {
             <CrownPip className="crown-drop absolute -top-11 left-1/2 z-10 h-12 w-12 -translate-x-1/2 text-gold [filter:drop-shadow(0_2px_0_var(--color-ink))]" />
             {champs.slice(0, 3).map((name) => <CourtCard key={name} name={name} className={champs.length > 1 ? 'text-[10px]' : 'text-[16px]'} />)}
           </span>
-          <span className="mt-5 font-display text-4xl leading-none">{listNames(champs)}</span>
+          <span className="mt-5 font-display text-3xl leading-none">{listNames(champs)}</span>
           <span className="mt-2">{reign}.{margin !== null && ` Won the last game by ${margin}.`}</span>
         </Link>
       </div>

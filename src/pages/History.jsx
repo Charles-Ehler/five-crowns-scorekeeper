@@ -18,7 +18,7 @@ function Unfinished({ game }) {
     <li className="overflow-hidden rounded-2xl" style={{ background: colorVar(suit), color: onColorVar(suit) }}>
       <Link to={`/play/${game.id}`} className="press flex items-center gap-3 p-4 pb-2 -outline-offset-4">
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-2xl leading-tight">{wildRankWordForRound(game.currentRound)} are wild</span>
+          <span className="block font-display text-xl leading-tight">{wildRankWordForRound(game.currentRound)} are wild</span>
           <span className="block">{game.players.map((p) => p.name).join(', ')}</span>
         </span>
         <span className="flex items-center font-bold">Continue<ChevronRight size={20} /></span>
@@ -43,7 +43,7 @@ function GameRow({ game, highlight }) {
           <CrownPip className="absolute -top-3 left-1/2 h-6 w-7 -translate-x-1/2 text-gold [filter:drop-shadow(0_1px_0_var(--color-ink))]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-2xl leading-tight">
+          <span className="block font-display text-xl leading-tight">
             {names} {winners.length > 1 ? 'shared it' : 'won'}{margin !== null && ` by ${margin}`}
           </span>
           <span className="mt-0.5 block text-sm leading-snug text-soft">
@@ -97,7 +97,7 @@ export default function History() {
   return (
     <div className="space-y-8 px-4 pb-10 pt-2 md:px-6">
       <header>
-        <h1 className="font-display text-5xl leading-none md:text-7xl">History</h1>
+        <h1 className="font-display text-4xl leading-none md:text-6xl">History</h1>
         <p className="mt-2 text-soft" aria-live="polite">
           {player ? `${counts.get(player)?.name ?? ''} won ${won} of ${finished.length}.` : `${finished.length} finished ${finished.length === 1 ? 'game' : 'games'}.`}
         </p>
@@ -114,13 +114,13 @@ export default function History() {
 
       {unfinished.length > 0 && (
         <section>
-          <h2 className="mb-2 font-display text-3xl">Still on the table</h2>
+          <h2 className="mb-2 font-display text-2xl">Still on the table</h2>
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">{unfinished.map((g) => <Unfinished key={g.id} game={g} />)}</ul>
         </section>
       )}
       {[...months].map(([label, list]) => (
         <section key={label}>
-          <h2 className="mb-2 font-display text-3xl">{label}</h2>
+          <h2 className="mb-2 font-display text-2xl">{label}</h2>
           <ul className="overflow-hidden rounded-3xl bg-surface">{list.map((g) => <GameRow key={g.id} game={g} highlight={player} />)}</ul>
         </section>
       ))}

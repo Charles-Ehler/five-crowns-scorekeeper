@@ -4,7 +4,7 @@ A real-time score keeper for the card game Five Crowns. React + Tailwind + Fireb
 
 ## Design
 
-**Court.** Every player is a double-ended court card, and every hand has its own room: the live game floods the whole screen with the wild suit's color, so the table can read it from across the room. Outside a game it is aubergine ink, card-stock white, and gold for crowns only. Grenze Gotisch is for words people say out loud (hands, names, headlines), never for scores. Schibsted Grotesk does everything else. Both fonts ship with the app. Colors, buttons, and motion live in `src/index.css`.
+**Court.** Every player is a card with one big letter or their photo, and every hand has its own room: the live game floods the whole screen with the wild suit's color, so the table can read it from across the room. Outside a game it is aubergine ink, card-stock white, and gold for crowns only. One plain typeface, Schibsted Grotesk, does everything and ships with the app; it has to read from across a table. Colors, buttons, and motion live in `src/index.css`.
 
 Players keep their seat order on screen and are listed once. The score pad asks who went out, then walks the table. On phones it docks at the bottom; from 768px it sits beside the players and also takes a real keyboard (digits, Backspace, O for out, Enter for next).
 

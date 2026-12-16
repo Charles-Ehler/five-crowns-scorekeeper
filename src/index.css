@@ -1,16 +1,10 @@
 @import "tailwindcss";
 
-/* "Court": every player is a court card, every hand has its own room. The
+/* "Court": every player is a card, every hand has its own room. The
    live game floods the whole screen with the wild suit's color (--stage), so
    the table can read the hand from across the room. Outside a game it's
    aubergine ink and crown gold. See README > Design. */
 
-@font-face {
-  font-family: "Grenze Gotisch";
-  src: url("./fonts/grenze-gotisch-600.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
 @font-face {
   font-family: "Schibsted Grotesk";
   src: url("./fonts/schibsted-grotesk.woff2") format("woff2");
@@ -38,9 +32,9 @@
   --color-violet: #8e2f9e;
   --color-tangerine: #b84a0c;
 
-  /* Display is for words people say out loud: hands, headlines, big names.
-     Never for scores; those stay in the plain face with even-width digits. */
-  --font-display: "Grenze Gotisch", "Iowan Old Style", Georgia, serif;
+  /* One plain typeface throughout, so it reads from across the table.
+     Headlines are the same face, heavier. */
+  --font-display: var(--font-sans);
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -122,7 +116,7 @@ body {
 button, a, input { touch-action: manipulation; }
 h1, h2, h3, p { text-wrap: pretty; }
 .room { background: var(--stage); color: var(--on-stage); transition: background-color 700ms var(--ease-out), color 300ms; }
-.font-display { font-weight: 600; letter-spacing: 0; }
+.font-display { font-weight: 800; letter-spacing: -0.015em; }
 
 /* One focus ring everywhere, drawn in whatever color text is there. */
 :where(a, button, input, select, summary, [tabindex]):focus-visible {

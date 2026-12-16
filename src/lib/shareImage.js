@@ -4,7 +4,6 @@ import { seatColors } from './suits.js';
 const W = 1080;
 const ROW = 108;
 const INK = '#1e1526';
-const DISPLAY = '"Grenze Gotisch", Georgia, serif';
 const SANS = '"Schibsted Grotesk", system-ui, sans-serif';
 
 // Photos live on another site. If it won't let a canvas read them, drawing
@@ -29,7 +28,7 @@ export async function generateShareImage(game, photos = {}) {
   const paint = (key) => css.getPropertyValue(`--color-${key}`).trim();
   const textOn = (key) => (key === 'star' ? INK : '#fff');
   // A canvas doesn't wait for web fonts by itself.
-  await Promise.all([`600 90px ${DISPLAY}`, `800 40px ${SANS}`].map((f) => document.fonts.load(f)));
+  await Promise.all([`600 40px ${SANS}`, `800 40px ${SANS}`].map((f) => document.fonts.load(f)));
   const images = Object.fromEntries(await Promise.all(ranked.map(async ({ player }) => [player.id, await loadPhoto(photos[player.id])])));
 
   const room = colors[winners[0].player.id];
@@ -48,11 +47,11 @@ export async function generateShareImage(game, photos = {}) {
   ctx.fillStyle = paint(room);
   ctx.fillRect(0, 0, W, canvas.height);
   const date = (game.completedAt ?? game.createdAt)?.toDate?.().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) ?? '';
-  write('Five Crowns', 72, 108, `600 52px ${DISPLAY}`, textOn(room));
+  write('Five Crowns', 72, 108, `800 52px ${SANS}`, textOn(room));
   write(date, W - 72, 104, `600 32px ${SANS}`, textOn(room), 'right');
   const names = listNames(winners.map((w) => w.player.name));
-  write(names, 68, 238, `600 140px ${DISPLAY}`, textOn(room), 'left', W - 140);
-  write(`${winners.length > 1 ? 'share the crown' : 'takes the crown'}${margin === null ? '' : `, ${margin} ahead`}`, 72, 320, `600 60px ${DISPLAY}`, textOn(room), 'left', W - 144);
+  write(names, 68, 238, `800 140px ${SANS}`, textOn(room), 'left', W - 140);
+  write(`${winners.length > 1 ? 'share the crown' : 'takes the crown'}${margin === null ? '' : `, ${margin} ahead`}`, 72, 320, `800 60px ${SANS}`, textOn(room), 'left', W - 144);
 
   ctx.fillStyle = '#fff';
   ctx.beginPath();

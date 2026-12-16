@@ -8,7 +8,7 @@ export function Trouble({ title, message = 'Check the Wi-Fi, then try again.', c
   return (
     <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
       <CardFan />
-      <h1 className="font-display text-4xl">{title}</h1>
+      <h1 className="font-display text-3xl">{title}</h1>
       <p className="max-w-xs">{message}</p>
       {children ?? <button type="button" onClick={() => window.location.reload()} className="btn btn-solid">Try again</button>}
     </div>
@@ -32,7 +32,7 @@ export default function Loading({ label = 'Shuffling the deck' }) {
   return (
     <div className="flex flex-col items-center gap-4 px-6 py-16 text-center" role="status">
       <span className="breathe"><CardFan /></span>
-      <p className="font-display text-3xl">{label}</p>
+      <p className="font-display text-2xl">{label}</p>
     </div>
   );
 }

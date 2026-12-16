@@ -27,7 +27,7 @@ function Section({ title, hint, children }) {
   return (
     <section>
       <div className="mb-3">
-        <h2 className="font-display text-3xl">{title}</h2>
+        <h2 className="font-display text-2xl">{title}</h2>
         {hint && <p className="text-soft">{hint}</p>}
       </div>
       {children}
@@ -171,7 +171,7 @@ export default function PlayerDetail() {
             <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhotoSelect} className="hidden" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-5xl leading-[0.95] [overflow-wrap:anywhere] md:text-8xl">{player.name}</h1>
+            <h1 className="font-display text-4xl leading-[0.95] [overflow-wrap:anywhere] md:text-6xl">{player.name}</h1>
             <p className="mt-2 text-lg">{summary}</p>
             {player.currentStreak >= 2 && <p className="mt-1 font-bold text-gold-text">{player.currentStreak} wins in a row right now.</p>}
             {photoUrl && !photoBusy && <button type="button" onClick={() => setRemovingPhoto(true)} className="press mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-soft"><X size={15} />Remove photo</button>}

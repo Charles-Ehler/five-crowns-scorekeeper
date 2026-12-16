@@ -79,7 +79,7 @@ export default function ScorePad({ hand, players, colors, round, saveLabel = 'Sa
     return (
       <div>
         {problem}
-        <h2 className="mb-3 font-display text-3xl leading-none">Who went out?</h2>
+        <h2 className="mb-3 font-display text-2xl leading-none">Who went out?</h2>
         <div className="grid grid-cols-2 gap-2">
           {players.map((p) => (
             <Key key={p.id} onPress={() => hand.goOut(p.id)} className="min-h-16 !justify-start gap-3 px-3 py-2 text-left">
@@ -96,7 +96,7 @@ export default function ScorePad({ hand, players, colors, round, saveLabel = 'Sa
     return (
       <div>
         {problem}
-        <h2 className="font-display text-3xl leading-none">{inSheet ? 'Tap a name to fix it' : 'Everyone’s in'}</h2>
+        <h2 className="font-display text-2xl leading-none">{inSheet ? 'Tap a name to fix it' : 'Everyone’s in'}</h2>
         {!inSheet && <p className="mt-1 text-soft">Tap a player to change their score.</p>}
         {bigKey('mt-4 w-full key-h')}
       </div>

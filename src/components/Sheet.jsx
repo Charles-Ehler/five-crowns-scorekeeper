@@ -30,7 +30,7 @@ export default function Sheet({ title, onClose, children }) {
       }}
     >
       <div className="mb-4 flex items-start justify-between gap-4">
-        <h2 className="font-display text-3xl leading-tight">{title}</h2>
+        <h2 className="font-display text-2xl leading-tight">{title}</h2>
         <button type="button" onClick={onClose} aria-label="Close" className="press -mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
           <X size={22} />
         </button>

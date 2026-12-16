@@ -31,7 +31,7 @@ export default function PhotoCropModal({ imageSrc, onCancel, onConfirm }) {
   return (
     <dialog ref={ref} aria-label="Adjust photo" onCancel={(e) => { e.preventDefault(); onCancel(); }} className="m-0 h-dvh max-h-none w-full max-w-none bg-ink text-white">
       <div className="flex h-full flex-col">
-      <h2 className="px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-center font-display text-3xl">Adjust photo</h2>
+      <h2 className="px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-center font-display text-2xl">Adjust photo</h2>
 
       <div className="relative flex-1 overflow-hidden">
         <Cropper

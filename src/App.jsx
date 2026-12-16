@@ -43,7 +43,7 @@ export default function App() {
     <div className="room flex h-dvh flex-col overflow-hidden">
       <header style={{ viewTransitionName: 'app-header' }} className="z-30 shrink-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[max(0.4rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-1.5 md:px-6">
-          <Link to="/play" className="flex min-h-11 items-center gap-2 font-display text-2xl leading-none">
+          <Link to="/play" className="flex min-h-11 items-center gap-2 font-display text-xl leading-none">
             <CrownPip className="h-6 w-6" />
             Five Crowns
           </Link>

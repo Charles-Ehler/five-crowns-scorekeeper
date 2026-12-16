@@ -214,15 +214,15 @@ function Table({ game, live }) {
       )}
 
       {scoring ? (
-        <h1 className="font-display text-3xl leading-none">{word} are wild</h1>
+        <h1 className="font-display text-2xl leading-none">{word} are wild</h1>
       ) : (
         <>
           <section className="flex items-start gap-3">
             <div className="min-w-0 flex-1 short:flex short:items-baseline short:gap-4">
               <p className="font-semibold short:hidden">Hand {round} of {TOTAL_ROUNDS}</p>
               <h1 className="font-display">
-                <span className="block text-[4.6rem] leading-[0.8] md:text-[7.5rem] short:inline short:!text-3xl">{word}</span>{' '}
-                <span className="block pt-2 text-3xl leading-none md:text-5xl short:inline short:!text-3xl">are wild</span>
+                <span className="block text-[3.1rem] leading-[0.95] md:text-[6rem] short:inline short:!text-2xl">{word}</span>{' '}
+                <span className="block pt-1 text-2xl leading-none md:text-4xl short:inline short:!text-2xl">are wild</span>
               </h1>
               <p className="mt-3 text-lg leading-snug short:mt-0"><b>{dealerForRound(round, game.players).name}</b> deals {cardsDealtForRound(round)} cards</p>
             </div>
@@ -296,7 +296,7 @@ function Table({ game, live }) {
 function Race({ players, rounds }) {
   return (
     <section>
-      <h2 className="mb-2 font-display text-3xl">The race</h2>
+      <h2 className="mb-2 font-display text-2xl">The race</h2>
       <div className="rounded-3xl bg-surface p-4 text-fg">
         <RaceChart players={players} rounds={rounds} />
         <p className="mt-1 text-sm text-soft">Lowest line wins.</p>
@@ -308,7 +308,7 @@ function Race({ players, rounds }) {
 function ScoreSheet({ game, colors, onFix }) {
   return (
     <section>
-      <h2 className="font-display text-3xl">Score sheet</h2>
+      <h2 className="font-display text-2xl">Score sheet</h2>
       <p className="mb-2">Tap a hand to fix it.</p>
       <ScorecardGrid players={game.players} rounds={game.rounds} colors={colors} onEditRound={onFix} />
     </section>
@@ -339,7 +339,7 @@ function Finished({ game, live }) {
             </span>
           ))}
         </div>
-        <h1 className="mt-6 font-display text-5xl leading-none md:text-7xl">
+        <h1 className="mt-6 font-display text-4xl leading-none md:text-6xl">
           {names.length > 1 ? `${listNames(names)} share the crown` : `${names[0]} takes the crown`}
         </h1>
         <p className="mt-3 text-lg">
@@ -352,7 +352,7 @@ function Finished({ game, live }) {
       </section>
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-6">
         <section>
-          <h2 className="mb-2 font-display text-3xl">Final table</h2>
+          <h2 className="mb-2 font-display text-2xl">Final table</h2>
           <FinalTable game={game} colors={colors} />
         </section>
         <Race players={game.players} rounds={game.rounds} />

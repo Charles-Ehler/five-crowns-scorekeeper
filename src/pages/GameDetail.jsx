@@ -37,7 +37,7 @@ function Replay({ game, colors }) {
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-6">
       <section className="rounded-3xl bg-surface p-4">
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h2 className="font-display text-3xl">Replay</h2>
+          <h2 className="font-display text-2xl">Replay</h2>
           <p className="text-sm font-semibold">{where}</p>
         </div>
         <RaceChart players={game.players} rounds={game.rounds} upToRound={round} />
@@ -119,7 +119,7 @@ export default function GameDetail() {
       <header className="!mt-2 flex items-center gap-5">
         {done && <CourtCard name={winners[0].player.name} color={colors[winners[0].player.id]} className="text-[11px] md:text-[14px]" />}
         <div className="min-w-0">
-          <h1 className="font-display text-5xl leading-[0.95] md:text-7xl">{headline}</h1>
+          <h1 className="font-display text-4xl leading-[0.95] md:text-6xl">{headline}</h1>
           <p className="mt-2 text-soft">
             {done
               ? `${margin !== null ? `By ${margin} ${margin === 1 ? 'point' : 'points'}. ` : ''}${formatDate(game.createdAt, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`
@@ -133,7 +133,7 @@ export default function GameDetail() {
         <>
           <Replay game={game} colors={colors} />
           <section>
-            <h2 className="mb-2 font-display text-3xl">Score sheet</h2>
+            <h2 className="mb-2 font-display text-2xl">Score sheet</h2>
             <ScorecardGrid players={game.players} rounds={game.rounds} colors={colors} />
           </section>
         </>
