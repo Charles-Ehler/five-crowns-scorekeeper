@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import { ZoomIn, ZoomOut } from 'lucide-react';
 
@@ -21,9 +21,17 @@ export default function PhotoCropModal({ imageSrc, onCancel, onConfirm }) {
     await onConfirm(croppedAreaPixels);
   }
 
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog.open) dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/90">
-      <div className="px-4 py-3 text-center text-sm font-extrabold text-white">Adjust photo</div>
+    <dialog ref={ref} aria-label="Adjust photo" onCancel={(e) => { e.preventDefault(); onCancel(); }} className="m-0 h-dvh max-h-none w-full max-w-none bg-ink text-white">
+      <div className="flex h-full flex-col">
+      <h2 className="px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-center font-display text-3xl">Adjust photo</h2>
 
       <div className="relative flex-1 overflow-hidden">
         <Cropper
@@ -59,7 +67,7 @@ export default function PhotoCropModal({ imageSrc, onCancel, onConfirm }) {
             type="button"
             onClick={onCancel}
             disabled={saving}
-            className="flex-1 rounded-xl border-2 border-cream py-3 font-bold text-white transition-transform active:scale-95 disabled:opacity-40"
+            className="btn btn-ghost flex-1"
           >
             Cancel
           </button>
@@ -67,12 +75,13 @@ export default function PhotoCropModal({ imageSrc, onCancel, onConfirm }) {
             type="button"
             onClick={handleConfirm}
             disabled={!croppedAreaPixels || saving}
-            className="flex-1 rounded-xl bg-gold py-3 font-bold text-on-accent transition-transform active:scale-95 disabled:opacity-40"
+            className="btn btn-stage flex-1"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </dialog>
   );
 }

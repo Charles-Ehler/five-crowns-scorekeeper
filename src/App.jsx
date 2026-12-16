@@ -1,70 +1,95 @@
 // Named JSON import: only `version` ends up in the bundle, and Vite hot-reloads
-// it when `npm version` bumps package.json, so the header is never stale.
+// it when `npm version` bumps package.json, so the number is never stale.
 import { version } from '../package.json';
-import { Navigate, useLocation, Route, Routes } from 'react-router-dom';
-import { Crown, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
-import BottomNav from './components/BottomNav.jsx';
-import Play from './pages/Play.jsx';
-import History from './pages/History.jsx';
-import GameDetail from './pages/GameDetail.jsx';
-import Stats from './pages/Stats.jsx';
-import PlayerDetail from './pages/PlayerDetail.jsx';
-import { PlayerPhotosProvider } from './contexts/PlayerPhotosContext.jsx';
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Moon, ScrollText, Spade, Sun, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { CrownPip } from './components/Pip.jsx';
 import { useDarkMode } from './hooks/useDarkMode.js';
-import { useFeedback } from './hooks/useFeedback.js';
+import { useFeedback } from './lib/feedback.js';
+import { CURRENT_GAME_KEY } from './lib/storageKeys.js';
+import GameDetail from './pages/GameDetail.jsx';
+import History from './pages/History.jsx';
+import LiveGame from './pages/LiveGame.jsx';
+import NewGame from './pages/NewGame.jsx';
+import PlayerDetail from './pages/PlayerDetail.jsx';
+import Stats from './pages/Stats.jsx';
+
+const TABS = [
+  { to: '/play', label: 'Play', Icon: Spade },
+  { to: '/history', label: 'History', Icon: ScrollText },
+  { to: '/stats', label: 'Stats', Icon: Trophy },
+];
+
+// Back to the game this device was in the middle of, or a new one.
+function PlayTab() {
+  const current = localStorage.getItem(CURRENT_GAME_KEY);
+  return <Navigate to={current ? `/play/${current}` : '/play/new'} replace />;
+}
+
+const round = 'press btn-ghost flex h-11 w-11 items-center justify-center rounded-full';
 
 export default function App() {
   const { theme, toggleTheme } = useDarkMode();
-  const { enabled: feedbackEnabled, toggle: toggleFeedback } = useFeedback();
+  const feedback = useFeedback();
   const location = useLocation();
 
   return (
-    <PlayerPhotosProvider>
-      <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
-        <header style={{ viewTransitionName: 'app-header' }} className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-canvas px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] border-line">
-          <h1 className="flex items-baseline gap-1.5 font-display text-base text-fg">
-            <Crown size={18} className="mb-0.5 text-gold" fill="currentColor" />
+    <div className="room flex h-dvh flex-col overflow-hidden">
+      <header style={{ viewTransitionName: 'app-header' }} className="z-20 shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.4rem,env(safe-area-inset-top))]">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 py-1.5 md:px-2">
+          <Link to="/play" className="flex min-h-11 items-center gap-2 font-display text-2xl leading-none">
+            <CrownPip className="h-6 w-6" />
             Five Crowns
-            <span className="font-sans text-xs font-normal normal-case tracking-normal text-fg-soft">v{version}</span>
-          </h1>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleFeedback}
-              aria-label="Toggle sound and vibration"
-              title="Sound & haptics (off by default)"
-              className="press flex h-9 w-9 items-center justify-center rounded-full bg-surface-sunk text-fg"
-            >
-              {feedbackEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          </Link>
+          <span className="text-xs tabular-nums">{version}</span>
+          <nav aria-label="Main" className="ml-auto hidden gap-1 md:flex">
+            {TABS.map(({ to, label, Icon }) => (
+              <NavLink key={to} to={to} viewTransition className={({ isActive }) => `press flex min-h-11 items-center gap-2 rounded-xl px-4 font-bold ${isActive ? 'btn-ghost' : ''}`}>
+                <Icon size={18} />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex gap-2 md:ml-2">
+            <button type="button" onClick={feedback.toggle} aria-pressed={feedback.enabled} aria-label="Sounds" title="Sounds" className={round}>
+              {feedback.enabled ? <Volume2 size={19} /> : <VolumeX size={19} />}
             </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle dark mode"
-              className="press flex h-9 w-9 items-center justify-center rounded-full bg-surface-sunk text-fg"
-            >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            <button type="button" onClick={toggleTheme} aria-pressed={theme === 'dark'} aria-label="Dark mode" title="Dark mode" className={round}>
+              {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
             </button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main className="flex-1 overflow-y-auto pb-24">
-          <div key={location.pathname} className="animate-page-in mx-auto w-full max-w-5xl">
-            <Routes location={location}>
-              <Route path="/" element={<Navigate to="/play" replace />} />
-              <Route path="/play" element={<Play />} />
-              <Route path="/play/new" element={<Play forceNew />} />
-              <Route path="/play/:gameId" element={<Play />} />
-              <Route path="/history" element={<History />} />
-              <Route path="/history/:gameId" element={<GameDetail />} />
-              <Route path="/stats" element={<Stats />} />
-              <Route path="/stats/:playerName" element={<PlayerDetail />} />
-            </Routes>
-          </div>
-        </main>
+      <main className="relative flex-1 overflow-y-auto overflow-x-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        <div key={location.pathname} className="page-in mx-auto w-full max-w-6xl">
+          <Routes location={location}>
+            <Route path="/play" element={<PlayTab />} />
+            <Route path="/play/new" element={<NewGame />} />
+            <Route path="/play/:gameId" element={<LiveGame />} />
+            <Route path="/history" element={<History />} />
+            <Route path="/history/:gameId" element={<GameDetail />} />
+            <Route path="/stats" element={<Stats />} />
+            <Route path="/stats/:playerName" element={<PlayerDetail />} />
+            <Route path="*" element={<Navigate to="/play" replace />} />
+          </Routes>
+        </div>
+      </main>
 
-        <BottomNav />
-      </div>
-    </PlayerPhotosProvider>
+      <nav aria-label="Main" style={{ viewTransitionName: 'tabs' }} className="z-30 shrink-0 bg-surface pb-[env(safe-area-inset-bottom)] text-fg md:hidden">
+        <div className="grid h-16 grid-cols-3">
+          {TABS.map(({ to, label, Icon }) => (
+            <NavLink key={to} to={to} viewTransition className={({ isActive }) => `press flex flex-col items-center justify-center gap-1 text-xs -outline-offset-4 ${isActive ? 'font-extrabold' : 'font-semibold text-soft'}`}>
+              {({ isActive }) => (
+                <>
+                  <Icon size={22} fill={isActive ? 'currentColor' : 'none'} />
+                  {label}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </div>
   );
 }

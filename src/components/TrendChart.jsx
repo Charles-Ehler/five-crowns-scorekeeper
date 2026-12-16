@@ -1,67 +1,38 @@
-import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
-import { suitForName } from '../lib/suits.js';
+import { Link } from 'react-router-dom';
+import { formatDate } from '../lib/gameSummary.js';
+import { colorForName } from '../lib/suits.js';
 
 const W = 340;
-const H = 150;
-const PAD = { l: 30, r: 12, t: 14, b: 14 };
+const H = 170;
+const PAD = { l: 34, r: 16, t: 18, b: 18 };
+export const TREND_GAMES = 12;
 
-function formatDate(timestamp) {
-  if (!timestamp?.toDate) return '';
-  return timestamp.toDate().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-// One player's final totals, oldest to newest, against their average. Tap a
-// point to see that game. Wins are drawn as gold dots.
+// One player's last totals, oldest to newest, against their average. Lower
+// is better, so up is better. Wins get a crown-gold dot. Dots open the game.
 export default function TrendChart({ name, history, average }) {
-  const games = [...history].reverse(); // history is newest-first
-  const [selected, setSelected] = useState(games.length - 1);
-  if (games.length < 2) return null;
-
-  const color = `var(--color-${suitForName(name).key})`;
-  const totals = games.map((g) => g.total);
+  const games = history.slice(0, TREND_GAMES).reverse();
+  const totals = [...games.map((g) => g.total), average];
   const yMin = Math.min(...totals);
   const yMax = Math.max(...totals);
-  const span = Math.max(1, yMax - yMin);
-  const innerW = W - PAD.l - PAD.r;
-  const innerH = H - PAD.t - PAD.b;
-  const x = (i) => PAD.l + (i / (games.length - 1)) * innerW;
-  const y = (v) => PAD.t + ((v - yMin) / span) * innerH; // lower score drawn higher: up is better
-  const d = games.map((g, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(g.total).toFixed(1)}`).join(' ');
-  const pick = games[selected] ?? games[games.length - 1];
-
+  const x = (i) => PAD.l + (i / (games.length - 1)) * (W - PAD.l - PAD.r);
+  const y = (v) => PAD.t + ((v - yMin) / Math.max(1, yMax - yMin)) * (H - PAD.t - PAD.b);
+  const tone = `var(--tone-${colorForName(name)})`;
   return (
-    <div className="card-elevated rounded-2xl bg-surface p-3">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full touch-none" role="img" aria-label={`${name}'s game totals over time`}>
-        <line x1={PAD.l} x2={W - PAD.r} y1={y(average)} y2={y(average)} className="stroke-gold" strokeDasharray="4 4" opacity="0.7" />
-        <text x={PAD.l - 6} y={y(average) + 3} textAnchor="end" className="fill-gold-deep text-[9px] font-bold dark:fill-gold">avg</text>
-        <text x={PAD.l - 6} y={PAD.t + 3} textAnchor="end" className="fill-fg-soft text-[9px]">{yMin}</text>
-        <text x={PAD.l - 6} y={H - PAD.b + 3} textAnchor="end" className="fill-fg-soft text-[9px]">{yMax}</text>
-        <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" className="race-line" />
+    <div className="rounded-3xl bg-surface p-4">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
+        <line x1={PAD.l} x2={W - PAD.r} y1={y(average)} y2={y(average)} className="stroke-soft" strokeDasharray="3 4" />
+        <text x={PAD.l - 8} y={y(average) + 4} textAnchor="end" className="fill-soft text-[11px] font-bold">avg</text>
+        {[yMin, yMax].filter((v) => Math.abs(y(v) - y(average)) > 14).map((v) => (
+          <text key={v} x={PAD.l - 8} y={y(v) + 4} textAnchor="end" className="fill-soft text-[11px]">{v}</text>
+        ))}
+        <polyline points={games.map((g, i) => `${x(i).toFixed(1)},${y(g.total).toFixed(1)}`).join(' ')} fill="none" stroke={tone} strokeWidth="2.5" strokeLinejoin="round" />
         {games.map((g, i) => (
-          <g key={g.gameId} onClick={() => setSelected(i)} className="cursor-pointer">
-            <circle cx={x(i)} cy={y(g.total)} r="12" fill="transparent" />
-            <circle
-              cx={x(i)}
-              cy={y(g.total)}
-              r={i === selected ? 6 : 3.5}
-              className={g.won ? 'fill-gold' : ''}
-              fill={g.won ? undefined : color}
-              stroke={i === selected ? 'currentColor' : 'none'}
-              strokeWidth="2"
-              style={{ transition: 'r 150ms' }}
-            />
-          </g>
+          <Link key={g.gameId} to={`/history/${g.gameId}`} viewTransition aria-label={`${formatDate(g.createdAt)}: ${g.total} points, ${g.won ? 'won' : `finished number ${g.placement}`}`}>
+            <circle cx={x(i)} cy={y(g.total)} r="13" fill="transparent" />
+            <circle cx={x(i)} cy={y(g.total)} r={g.won ? 6.5 : 4.5} fill={g.won ? 'var(--color-gold)' : tone} className={g.won ? 'stroke-fg' : 'stroke-surface'} strokeWidth="2" />
+          </Link>
         ))}
       </svg>
-      <div className="mt-1 flex items-center justify-between text-sm">
-        <span className="text-fg-soft">
-          {formatDate(pick.createdAt)}, {pick.won ? 'won' : `finished #${pick.placement}`}
-        </span>
-        <NavLink to={`/history/${pick.gameId}`} viewTransition className="font-bold text-gold-deep dark:text-gold">
-          Open game ({pick.total} pts)
-        </NavLink>
-      </div>
     </div>
   );
 }

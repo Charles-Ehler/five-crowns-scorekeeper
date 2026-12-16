@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Flame } from 'lucide-react';
 import Avatar from './Avatar.jsx';
+import { CrownPip } from './Pip.jsx';
 import { playerKey } from '../lib/stats.js';
 
 // Lower is better for scores, so those columns sort ascending first.
@@ -19,7 +20,6 @@ const FORM_LENGTH = 5;
 // Every player side by side. Tap a column to sort by it (tap again to flip),
 // tap a row to open that player. The best value in each column is gold.
 export default function PlayerTable({ players, focus }) {
-  const navigate = useNavigate();
   const [sort, setSort] = useState({ key: 'wins', dir: 'desc' });
   const column = COLUMNS.find((c) => c.key === sort.key);
   const sorted = [...players].sort((a, b) => {
@@ -43,17 +43,17 @@ export default function PlayerTable({ players, focus }) {
   );
 
   return (
-    <div className="card-elevated overflow-x-auto rounded-2xl bg-surface">
+    <div role="region" aria-label="Player table" tabIndex={0} className="overflow-x-auto rounded-3xl bg-surface">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-line text-fg-soft border-line">
-            <th className="px-3 py-3 text-left font-semibold">Player</th>
+          <tr className="border-b border-line text-soft">
+            <th scope="col" className="px-3 py-3 text-left font-semibold">Player</th>
             {COLUMNS.map((c) => (
-              <th key={c.key} className={`px-2 py-1 text-right font-semibold ${c.wide ? 'hidden md:table-cell' : ''}`}>
+              <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined} className={`px-2 py-1 text-right font-semibold ${c.wide ? 'hidden md:table-cell' : ''}`}>
                 <button
                   type="button"
                   onClick={() => toggleSort(c)}
-                  className={`press inline-flex items-center gap-0.5 rounded-lg px-1.5 py-2 ${sort.key === c.key ? 'text-gold-deep dark:text-gold' : ''}`}
+                  className={`press inline-flex items-center gap-0.5 min-h-11 rounded-lg px-1.5 ${sort.key === c.key ? 'text-gold-text' : ''}`}
                 >
                   {c.label}
                   {sort.key === c.key && (sort.dir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
@@ -69,24 +69,23 @@ export default function PlayerTable({ players, focus }) {
             return (
               <tr
                 key={key}
-                onClick={() => navigate(`/stats/${encodeURIComponent(p.name)}`, { viewTransition: true })}
                 className={[
-                  'cursor-pointer border-b border-line transition-colors last:border-0 hover:bg-surface-sunk border-line/60',
-                  focus === key ? 'bg-surface-sunk' : '',
-                  focus && focus !== key ? 'opacity-50' : '',
+                  'border-b border-line last:border-0',
+                  focus === key ? 'bg-sunk' : '',
+                  focus && focus !== key ? 'opacity-60' : '',
                 ].join(' ')}
               >
                 <td className="px-3 py-2.5">
-                  <span className="flex items-center gap-2.5">
-                    <Avatar name={p.name} sizeClass="h-8 w-8 text-xs" />
+                  <Link to={`/stats/${encodeURIComponent(p.name)}`} viewTransition className="flex min-h-11 items-center gap-2.5">
+                    <Avatar name={p.name} className="h-9 w-9 text-sm" />
                     <span className="truncate font-semibold text-fg">{p.name}</span>
                     {p.currentStreak >= 2 && (
-                      <span title={`${p.currentStreak} wins in a row`} className="flex items-center text-xs font-bold text-heart">
+                      <span title={`${p.currentStreak} wins in a row`} className="flex items-center text-xs font-bold text-[var(--tone-heart)]">
                         <Flame size={13} fill="currentColor" />
                         {p.currentStreak}
                       </span>
                     )}
-                  </span>
+                  </Link>
                 </td>
                 {COLUMNS.map((c) => {
                   const v = c.value(p);
@@ -94,7 +93,7 @@ export default function PlayerTable({ players, focus }) {
                   return (
                     <td
                       key={c.key}
-                      className={`px-3 py-2.5 text-right tabular-nums ${c.wide ? 'hidden md:table-cell' : ''} ${isBest ? 'font-bold text-gold-deep dark:text-gold' : 'text-fg'}`}
+                      className={`px-3 py-2.5 text-right tabular-nums ${c.wide ? 'hidden md:table-cell' : ''} ${isBest ? 'font-bold text-gold-text' : 'text-fg'}`}
                     >
                       {c.format ? c.format(v) : v}
                     </td>
@@ -106,9 +105,9 @@ export default function PlayerTable({ players, focus }) {
                       <span
                         key={g.gameId}
                         title={g.won ? 'Won' : `Finished #${g.placement}`}
-                        className={`flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold ${g.won ? 'bg-gold text-on-accent' : 'bg-surface-sunk text-fg-soft'}`}
+                        className={`flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold ${g.won ? 'bg-gold text-ink' : 'bg-sunk text-soft'}`}
                       >
-                        {g.won ? '♛' : g.placement}
+                        {g.won ? <CrownPip className="h-3.5 w-3.5" /> : g.placement}
                       </span>
                     ))}
                   </span>

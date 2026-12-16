@@ -1,23 +1,12 @@
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  onSnapshot,
-  orderBy,
-  query,
-  runTransaction,
-  serverTimestamp,
-  setDoc,
-} from 'firebase/firestore';
+import { collection, doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase.js';
-import { MAX_PLAYERS, MIN_PLAYERS, TOTAL_ROUNDS, computeCurrentRound, computeTotals, createPlayerId, missedRoundScore } from './fiveCrowns.js';
+import { correctHand, createPlayerId, recordHand, seatPlayer, undoHand, unseatPlayer } from './fiveCrowns.js';
+import { playerDocId } from './stats.js';
 import { CURRENT_GAME_KEY } from './storageKeys.js';
 
-const GAMES_COLLECTION = 'fiveCrowns_games';
-const PLAYERS_COLLECTION = 'fiveCrowns_players';
-const RECENT_PLAYERS_LIMIT = 30;
+export const GAMES_COLLECTION = 'fiveCrowns_games';
+export const PLAYERS_COLLECTION = 'fiveCrowns_players';
+export const MAX_NAME_LENGTH = 40; // the database rules refuse longer names
 
 // --- Practice games -------------------------------------------------------
 // A practice game lives only on this device (localStorage), never in
@@ -56,152 +45,99 @@ function writePractice(raw) {
 
 // --- Shared game access ----------------------------------------------------
 
+// onChange(game, live): game is null only when the server says it's gone.
+// live is false while disconnected, when what's on screen may be behind.
 export function subscribeToGame(gameId, onChange, onError) {
   if (isPracticeGame(gameId)) {
-    const listener = (raw) => onChange(raw?.id === gameId ? hydratePractice(raw) : null);
+    const listener = (raw) => onChange(raw?.id === gameId ? hydratePractice(raw) : null, true);
     practiceListeners.add(listener);
-    onChange(hydratePractice(readPractice(gameId)));
+    onChange(hydratePractice(readPractice(gameId)), true);
     return () => practiceListeners.delete(listener);
   }
   return onSnapshot(
     doc(db, GAMES_COLLECTION, gameId),
+    // Without this, coming back online sends no event unless the game changed.
+    { includeMetadataChanges: true },
     (snap) => {
-      onChange(snap.exists() ? { id: snap.id, ...snap.data() } : null);
+      const live = !snap.metadata.fromCache;
+      // With no connection Firestore reports "doesn't exist" for anything it
+      // hasn't loaded yet. That is not the same as a deleted game.
+      if (!snap.exists() && !live) return;
+      onChange(snap.exists() ? { id: snap.id, ...snap.data() } : null, live);
     },
     onError,
   );
 }
 
-// Runs mutate(game, now) against the current game and applies the returned
-// fields. `now()` is a server timestamp for real games and epoch ms for
-// practice ones. Real games go through a transaction.
-async function updateGame(gameId, mutate) {
+const OFFLINE = 'No connection';
+async function transact(fn) {
+  // Firestore retries for several seconds before giving up; when the device
+  // already knows it's offline, say so right away.
+  if (navigator.onLine === false) throw new Error(OFFLINE);
+  try {
+    await runTransaction(db, fn);
+  } catch (err) {
+    if (err?.code === 'unavailable' || /offline/i.test(err?.message ?? '')) throw new Error(OFFLINE, { cause: err });
+    if (err?.code === 'permission-denied') throw new Error('The database refused the change', { cause: err });
+    throw err;
+  }
+}
+
+// Runs change(game) against the game as it is right now and saves what it
+// returns. Real games go through a transaction, so two devices can't
+// interleave.
+async function updateGame(gameId, change) {
+  const stamped = (game, update, now) => ({
+    ...update,
+    updatedAt: now,
+    completedAt: update.status === 'complete' ? (game.completedAt ?? now) : null,
+  });
   if (isPracticeGame(gameId)) {
     const raw = readPractice(gameId);
-    if (!raw) throw new Error('Game not found');
-    const update = mutate(raw, () => Date.now());
-    if (update) writePractice({ ...raw, ...update });
+    if (!raw) throw new Error('This practice game has ended');
+    const update = change(raw);
+    if (update) writePractice({ ...raw, ...stamped(raw, update, Date.now()) });
     return;
   }
   const ref = doc(db, GAMES_COLLECTION, gameId);
-  await runTransaction(db, async (tx) => {
+  await transact(async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Game not found');
-    const update = mutate(snap.data(), serverTimestamp);
-    if (update) tx.update(ref, update);
+    if (!snap.exists()) throw new Error('This game was deleted');
+    const update = change(snap.data());
+    if (update) tx.update(ref, stamped(snap.data(), update, serverTimestamp()));
   });
 }
 
-export async function createGame(playerNames, { practice = false } = {}) {
-  const keys = playerNames.map((n) => n.trim().toLowerCase());
-  if (new Set(keys).size !== keys.length) throw new Error('Each player needs a different name');
-  const players = playerNames.map((name) => ({ id: createPlayerId(), name }));
+export const newGameId = createPlayerId;
+
+// `id` comes from the caller and stays the same when they tap again after a
+// failure, so a retry can never leave two copies of one game.
+export async function createGame(id, playerNames, { practice = false } = {}) {
+  const names = playerNames.map((n) => n.trim());
+  if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) throw new Error('Each player needs a different name');
+  const game = { players: names.map((name) => ({ id: createPlayerId(), name })), rounds: [], currentRound: 1, status: 'in_progress', winnerIds: [], completedAt: null };
   if (practice) {
-    const id = `${PRACTICE_PREFIX}${createPlayerId()}`;
-    const now = Date.now();
-    writePractice({ id, players, rounds: [], currentRound: 1, status: 'in_progress', winnerIds: [], createdAt: now, updatedAt: now, completedAt: null });
-    return id;
+    const practiceId = `${PRACTICE_PREFIX}${id}`;
+    writePractice({ id: practiceId, ...game, createdAt: Date.now(), updatedAt: Date.now() });
+    return practiceId;
   }
-  const ref = await addDoc(collection(db, GAMES_COLLECTION), {
-    players,
-    rounds: [],
-    currentRound: 1,
-    status: 'in_progress',
-    winnerIds: [],
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    completedAt: null,
+  const ref = doc(db, GAMES_COLLECTION, id);
+  await transact(async (tx) => {
+    if ((await tx.get(ref)).exists()) return;
+    tx.set(ref, { ...game, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   });
-  await Promise.all(playerNames.map((name) => saveRecentPlayerName(name)));
-  return ref.id;
+  names.forEach(saveRecentPlayerName);
+  return id;
 }
 
-// Joining mid-game appends the player and gives them a score for every round
-// already played (see missedRoundScore). Dealer rotation (round %
-// players.length) shifts to include the new seat going forward; that's the
-// accepted tradeoff for not storing a separate dealer field.
 export async function addPlayerToGame(gameId, name, fillMode = 'highest') {
-  const trimmed = name.trim();
-  if (!trimmed) return;
-  await updateGame(gameId, (game, now) => {
-    if (game.players.length >= MAX_PLAYERS) throw new Error(`Games are capped at ${MAX_PLAYERS} players`);
-    // Stats match players across games by name, so two people with the same
-    // name in one game would merge into one record.
-    if (game.players.some((p) => p.name.trim().toLowerCase() === trimmed.toLowerCase())) {
-      throw new Error(`${trimmed} is already in this game`);
-    }
-    const id = createPlayerId();
-    const rounds = game.rounds.map((r) => ({
-      ...r,
-      // filled marks a score the player didn't actually play, so stats can
-      // count it in their total but leave it out of round records.
-      scores: { ...r.scores, [id]: { score: missedRoundScore(r, game.players, fillMode), wentOut: false, filled: true } },
-    }));
-    return { players: [...game.players, { id, name: trimmed }], rounds, updatedAt: now() };
-  });
-  if (!isPracticeGame(gameId)) await saveRecentPlayerName(trimmed);
+  await updateGame(gameId, (game) => seatPlayer(game, name, fillMode));
+  if (!isPracticeGame(gameId)) saveRecentPlayerName(name);
 }
-
-// Leaving mid-game removes the player and every score they had in this game,
-// so a half-played game never counts toward their stats. Same full recompute
-// as round edits, so status and winners stay consistent.
-export async function removePlayerFromGame(gameId, playerId) {
-  await updateGame(gameId, (game, now) => {
-    if (game.players.length <= MIN_PLAYERS) throw new Error(`Games need at least ${MIN_PLAYERS} players`);
-    const players = game.players.filter((p) => p.id !== playerId);
-    const rounds = game.rounds.map((r) => {
-      const scores = { ...r.scores };
-      delete scores[playerId];
-      return { ...r, scores };
-    });
-    return { players, ...buildRoundsUpdate({ ...game, players }, rounds, now) };
-  });
-}
-
-// Handles both a brand-new round and editing a past round through the same
-// path: the round list is always fully recomputed (current round, status,
-// winners) from whichever rounds exist afterward, so there's no separate
-// "advance" vs "edit" branch to keep in sync.
-export async function submitRoundScores(gameId, roundNumber, scoresByPlayerId) {
-  await updateGame(gameId, (game, now) => {
-    const rounds = game.rounds.filter((r) => r.roundNumber !== roundNumber);
-    rounds.push({ roundNumber, scores: scoresByPlayerId });
-    rounds.sort((a, b) => a.roundNumber - b.roundNumber);
-    return buildRoundsUpdate(game, rounds, now);
-  });
-}
-
-export async function undoLastRound(gameId) {
-  await updateGame(gameId, (game, now) => {
-    if (game.rounds.length === 0) return null;
-    const lastRoundNumber = Math.max(...game.rounds.map((r) => r.roundNumber));
-    const rounds = game.rounds.filter((r) => r.roundNumber !== lastRoundNumber);
-    return buildRoundsUpdate(game, rounds, now);
-  });
-}
-
-function buildRoundsUpdate(game, rounds, now) {
-  const complete = rounds.length === TOTAL_ROUNDS;
-  const update = {
-    rounds,
-    currentRound: computeCurrentRound(rounds),
-    updatedAt: now(),
-  };
-
-  if (complete) {
-    const totals = computeTotals(game.players, rounds);
-    const lowest = Math.min(...Object.values(totals));
-    update.status = 'complete';
-    update.winnerIds = Object.keys(totals).filter((id) => totals[id] === lowest);
-    update.completedAt = game.completedAt ?? now();
-  } else {
-    update.status = 'in_progress';
-    update.winnerIds = [];
-    update.completedAt = null;
-  }
-
-  return update;
-}
+export const removePlayerFromGame = (gameId, playerId) => updateGame(gameId, (game) => unseatPlayer(game, playerId));
+export const saveHand = (gameId, roundNumber, scores) => updateGame(gameId, (game) => recordHand(game, roundNumber, scores));
+export const editHand = (gameId, roundNumber, scores, opened) => updateGame(gameId, (game) => correctHand(game, roundNumber, scores, opened));
+export const undoLastHand = (gameId, expected) => updateGame(gameId, (game) => undoHand(game, expected));
 
 export function endPracticeGame(gameId) {
   if (readPractice(gameId)) localStorage.removeItem(PRACTICE_KEY);
@@ -209,45 +145,23 @@ export function endPracticeGame(gameId) {
   practiceListeners.forEach((fn) => fn(null));
 }
 
+// Only unfinished games. The database rules refuse the rest too.
 export async function deleteGame(gameId) {
-  await deleteDoc(doc(db, GAMES_COLLECTION, gameId));
-  // Otherwise this device's Play tab would keep trying to reload a game that
-  // no longer exists, landing on a dead end instead of the New Game screen.
-  if (localStorage.getItem(CURRENT_GAME_KEY) === gameId) {
-    localStorage.removeItem(CURRENT_GAME_KEY);
-  }
-  if (lastGames) lastGames = lastGames.filter((g) => g.id !== gameId);
+  const ref = doc(db, GAMES_COLLECTION, gameId);
+  await transact(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    if (snap.data().status === 'complete') throw new Error('This game was just finished, so it stays');
+    tx.delete(ref);
+  });
+  if (localStorage.getItem(CURRENT_GAME_KEY) === gameId) localStorage.removeItem(CURRENT_GAME_KEY);
 }
 
-// The last lists loaded, kept for the session so switching tabs shows them
-// instantly while a fresh copy loads in the background, instead of a blank
-// screen whenever the network is slow.
-let lastGames;
-let lastRecentPlayers;
-export const cachedGames = () => lastGames;
-export const cachedRecentPlayers = () => lastRecentPlayers;
-
-export async function listGames() {
-  const q = query(collection(db, GAMES_COLLECTION), orderBy('createdAt', 'desc'));
-  const snap = await getDocs(q);
-  lastGames = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  return lastGames;
-}
-
-export async function saveRecentPlayerName(name) {
+// Only feeds the "who's playing" list, so it never holds up or fails a game.
+function saveRecentPlayerName(name) {
   const trimmed = name.trim();
-  const id = trimmed.toLowerCase();
-  if (!id) return;
-  await setDoc(
-    doc(db, PLAYERS_COLLECTION, id),
-    { name: trimmed, lastUsedAt: serverTimestamp() },
-    { merge: true },
-  );
+  setDoc(doc(db, PLAYERS_COLLECTION, playerDocId(trimmed)), { name: trimmed, lastUsedAt: serverTimestamp() }, { merge: true }).catch(() => {});
 }
 
-export async function listRecentPlayerNames() {
-  const q = query(collection(db, PLAYERS_COLLECTION), orderBy('lastUsedAt', 'desc'));
-  const snap = await getDocs(q);
-  lastRecentPlayers = snap.docs.slice(0, RECENT_PLAYERS_LIMIT).map((d) => ({ name: d.data().name, lastUsedAt: d.data().lastUsedAt }));
-  return lastRecentPlayers;
-}
+export const gamesRef = () => collection(db, GAMES_COLLECTION);
+export const playersRef = () => collection(db, PLAYERS_COLLECTION);

@@ -1,5 +1,5 @@
-import { Crown } from 'lucide-react';
 import Avatar from './Avatar.jsx';
+import { CrownPip } from './Pip.jsx';
 import { playerKey } from '../lib/stats.js';
 
 const MAX_DRAWN = 12;
@@ -11,7 +11,7 @@ export default function CrownTally({ players, focus, onFocus }) {
 
   return (
     <ul className="space-y-1">
-      {sorted.map((p, row) => {
+      {sorted.map((p) => {
         const key = playerKey(p.name);
         const dimmed = focus && focus !== key;
         return (
@@ -22,27 +22,21 @@ export default function CrownTally({ players, focus, onFocus }) {
               aria-pressed={focus === key}
               className={[
                 'press flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-opacity',
-                focus === key ? 'bg-surface-sunk' : '',
-                dimmed ? 'opacity-40' : '',
+                focus === key ? 'bg-sunk' : '',
+                dimmed ? 'opacity-50' : '',
               ].join(' ')}
             >
-              <Avatar name={p.name} sizeClass="h-9 w-9 text-sm" />
-              <span className="w-20 shrink-0 truncate font-semibold text-fg">{p.name}</span>
+              <Avatar name={p.name} />
+              <span className="w-24 shrink-0 truncate font-semibold text-fg">{p.name}</span>
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
-                {p.wins === 0 && <span className="text-sm text-fg-soft">No crowns yet</span>}
+                {p.wins === 0 && <span className="text-sm text-soft">No crowns yet</span>}
                 {Array.from({ length: Math.min(p.wins, MAX_DRAWN) }, (_, i) => (
-                  <Crown
-                    key={i}
-                    size={18}
-                    fill="currentColor"
-                    className="animate-crown-pop text-gold"
-                    style={{ animationDelay: `${row * 90 + i * 70}ms` }}
-                  />
+                  <CrownPip key={i} className="h-5 w-5 text-gold [filter:drop-shadow(0_1px_0_var(--color-ink))]" />
                 ))}
-                {p.wins > MAX_DRAWN && <span className="ml-1 text-sm font-bold text-gold">+{p.wins - MAX_DRAWN}</span>}
+                {p.wins > MAX_DRAWN && <span className="ml-1 text-sm font-bold">+{p.wins - MAX_DRAWN}</span>}
               </span>
-              <span className="shrink-0 text-right text-sm text-fg-soft">
-                <span className="font-display text-xl font-bold text-fg">{p.wins}</span> of {p.gamesPlayed}
+              <span className="shrink-0 text-right text-sm text-soft">
+                <span className="text-xl font-extrabold tabular-nums text-fg">{p.wins}</span> of {p.gamesPlayed}
               </span>
             </button>
           </li>

@@ -1,59 +1,46 @@
 import { useState } from 'react';
-import { Check, Download, Share2 } from 'lucide-react';
+import { Share2 } from 'lucide-react';
+import { useGamePhotos } from '../hooks/useLive.js';
 import { generateShareImage } from '../lib/shareImage.js';
 
-export default function ShareResultButton({ game }) {
-  const [status, setStatus] = useState('idle'); // idle | copied | downloaded
+const LABEL = { idle: 'Share picture', busy: 'Drawing…', copied: 'Picture copied', saved: 'Picture saved', failed: 'Couldn’t share' };
 
-  async function handleShare() {
-    const blob = await generateShareImage(game);
-    if (!blob) return;
+// A picture of the result for the group chat: the phone's own share sheet
+// when there is one, otherwise the clipboard, otherwise a download.
+export default function ShareResultButton({ game, className = 'btn btn-ghost' }) {
+  const [status, setStatus] = useState('idle');
+  const photos = useGamePhotos(game);
 
-    if (navigator.clipboard && window.ClipboardItem) {
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        setStatus('copied');
-        setTimeout(() => setStatus('idle'), 2000);
-        return;
-      } catch {
-        // Fall through to download if the clipboard write is rejected (e.g. no permission).
+  async function share() {
+    setStatus('busy');
+    let done = 'idle';
+    try {
+      const blob = await generateShareImage(game, photos);
+      const file = new File([blob], 'five-crowns.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] }) && window.matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ files: [file] });
+      } else {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          done = 'copied';
+        } catch {
+          const url = URL.createObjectURL(blob);
+          Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          done = 'saved';
+        }
       }
+    } catch (err) {
+      if (err?.name !== 'AbortError') done = 'failed';
     }
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `five-crowns-${game.id}.png`;
-    link.click();
-    URL.revokeObjectURL(url);
-    setStatus('downloaded');
-    setTimeout(() => setStatus('idle'), 2000);
+    setStatus(done);
+    if (done !== 'idle') setTimeout(() => setStatus('idle'), 2500);
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleShare}
-      className="press card-elevated flex w-full items-center justify-center gap-1.5 rounded-xl bg-surface py-3 font-bold text-fg"
-    >
-      {status === 'idle' && (
-        <>
-          <Share2 size={16} />
-          Share result
-        </>
-      )}
-      {status === 'copied' && (
-        <>
-          <Check size={16} />
-          Image copied!
-        </>
-      )}
-      {status === 'downloaded' && (
-        <>
-          <Download size={16} />
-          Image downloaded
-        </>
-      )}
+    <button type="button" onClick={share} disabled={status === 'busy'} className={className}>
+      <Share2 size={18} />
+      <span aria-live="polite">{LABEL[status]}</span>
     </button>
   );
 }

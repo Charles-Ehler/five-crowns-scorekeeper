@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
-import { ArrowLeft, Camera, Crown, Flame, Loader2, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Camera, Loader2, X } from 'lucide-react';
 import Avatar from '../components/Avatar.jsx';
+import CourtCard from '../components/CourtCard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import Loading from '../components/Loading.jsx';
+import Loading, { Trouble } from '../components/Loading.jsx';
 import PhotoCropModal from '../components/PhotoCropModal.jsx';
+import { CrownPip } from '../components/Pip.jsx';
 import RecordCard from '../components/RecordCard.jsx';
-import TrendChart from '../components/TrendChart.jsx';
-import { usePlayerPhoto } from '../contexts/PlayerPhotosContext.jsx';
+import { ConfirmSheet } from '../components/Sheet.jsx';
+import TrendChart, { TREND_GAMES } from '../components/TrendChart.jsx';
+import { useGames, usePlayerPhoto } from '../hooks/useLive.js';
 import { wildRankWordForRound } from '../lib/fiveCrowns.js';
-import { formatDate, outRates } from '../lib/gameSummary.js';
+import { formatDate } from '../lib/gameSummary.js';
 import { getCroppedImageBlob } from '../lib/imageCrop.js';
-import { cachedGames, listGames } from '../lib/games.js';
 import { removePlayerPhoto, uploadPlayerPhoto } from '../lib/photos.js';
 import { computeStats, playerKey } from '../lib/stats.js';
 
@@ -25,8 +27,8 @@ function Section({ title, hint, children }) {
   return (
     <section>
       <div className="mb-3">
-        <h2 className="font-display text-2xl font-bold text-fg">{title}</h2>
-        {hint && <p className="text-sm text-fg-soft">{hint}</p>}
+        <h2 className="font-display text-3xl">{title}</h2>
+        {hint && <p className="text-soft">{hint}</p>}
       </div>
       {children}
     </section>
@@ -35,40 +37,24 @@ function Section({ title, hint, children }) {
 
 function Stat({ value, label }) {
   return (
-    <div className="flex flex-col items-center gap-0.5 px-2 py-4">
-      <span className="font-display text-3xl font-bold tabular-nums text-fg md:text-4xl">{value}</span>
-      <span className="text-xs font-semibold text-fg-soft">{label}</span>
+    <div className="flex flex-col-reverse px-4 py-4">
+      <dt className="text-sm text-soft">{label}</dt>
+      <dd className="text-4xl font-extrabold leading-none tabular-nums">{value}</dd>
     </div>
   );
 }
 
 export default function PlayerDetail() {
-  const { playerName } = useParams();
-  const [games, setGames] = useState(cachedGames);
-  const [error, setError] = useState(null);
+  const { playerName: decodedName } = useParams(); // already decoded by the router
+  const { data: games, error } = useGames();
+  const [removingPhoto, setRemovingPhoto] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState(null);
   const [cropImageSrc, setCropImageSrc] = useState(null);
   const fileInputRef = useRef(null);
-  const decodedName = decodeURIComponent(playerName);
   const photoUrl = usePlayerPhoto(decodedName);
 
-  useEffect(() => {
-    // A failed refresh only matters when there's nothing cached to show.
-    const hadCache = cachedGames() !== undefined;
-    listGames()
-      .then(setGames)
-      .catch((err) => {
-        if (!hadCache) setError(err.message);
-      });
-  }, []);
-
-  const data = useMemo(() => {
-    if (!games) return null;
-    const stats = computeStats(games);
-    const outs = outRates(games.filter((g) => g.status === 'complete')).get(playerKey(decodedName));
-    return { stats, outs };
-  }, [games, decodedName]);
+  const stats = useMemo(() => (games ? computeStats(games) : null), [games]);
 
   function handlePhotoSelect(e) {
     const file = e.target.files?.[0];
@@ -90,8 +76,8 @@ export default function PlayerDetail() {
     try {
       const croppedBlob = await getCroppedImageBlob(src, croppedAreaPixels);
       await uploadPlayerPhoto(decodedName, croppedBlob);
-    } catch (err) {
-      setPhotoError(err.message ?? 'Failed to upload photo');
+    } catch {
+      setPhotoError('The photo didn’t save. Check the Wi-Fi and try again.');
     } finally {
       URL.revokeObjectURL(src);
       setCropImageSrc(null);
@@ -100,41 +86,35 @@ export default function PlayerDetail() {
   }
 
   async function handlePhotoRemove() {
+    setRemovingPhoto(false);
     setPhotoBusy(true);
     setPhotoError(null);
     try {
       await removePlayerPhoto(decodedName);
-    } catch (err) {
-      setPhotoError(err.message ?? 'Failed to remove photo');
+    } catch {
+      setPhotoError('The photo wasn’t removed. Check the Wi-Fi and try again.');
     } finally {
       setPhotoBusy(false);
     }
   }
 
-  const backLink = (
-    <NavLink to="/stats" viewTransition className="inline-flex items-center gap-1 text-sm font-bold text-fg">
-      <ArrowLeft size={16} />
-      Back to stats
-    </NavLink>
-  );
+  const backLink = <Link to="/stats" viewTransition className="inline-flex min-h-11 items-center gap-1.5 font-bold"><ArrowLeft size={18} />Stats</Link>;
 
-  if (error) return <div className="p-4 font-bold text-heart">Couldn't load stats: {error}</div>;
-  if (!data) return <Loading />;
+  if (!stats) return error ? <Trouble title="Stats won’t load" /> : <Loading label="Counting crowns" />;
 
-  const { stats, outs } = data;
   const player = stats.players.find((p) => playerKey(p.name) === playerKey(decodedName));
 
   if (!player) {
     return (
-      <div className="p-4">
+      <div className="px-4 md:px-6">
         {backLink}
-        <EmptyState title="Player not found" message={`No finished games for "${decodedName}" yet.`} />
+        <EmptyState title={decodedName} message="No finished games yet. Their page fills in after the first one." />
       </div>
     );
   }
 
   const winRate = player.gamesPlayed ? Math.round((player.wins / player.gamesPlayed) * 100) : 0;
-  const outRate = outs?.rounds ? Math.round((outs.out / outs.rounds) * 100) : 0;
+  const outRate = Math.round(player.outRate * 100);
   const placementCounts = [];
   player.history.forEach((g) => {
     placementCounts[g.placement - 1] = (placementCounts[g.placement - 1] ?? 0) + 1;
@@ -161,10 +141,10 @@ export default function PlayerDetail() {
     records.push({ label: 'Roughest game', value: player.worstGame.total, unit: 'points', gameId: player.worstGame.gameId, createdAt: player.worstGame.createdAt, suit: 'spade' });
   }
   if (player.worstRound) {
-    records.push({ label: 'Roughest round', value: player.worstRound.score, unit: 'points in one hand', note: wildRankWordForRound(player.worstRound.roundNumber), gameId: player.worstRound.gameId, createdAt: player.worstRound.createdAt, suit: 'heart' });
+    records.push({ label: 'Roughest hand', value: player.worstRound.score, unit: 'points', note: wildRankWordForRound(player.worstRound.roundNumber), gameId: player.worstRound.gameId, createdAt: player.worstRound.createdAt, suit: 'heart' });
   }
-  if (outs?.out) {
-    records.push({ label: 'Went out', value: outs.out, unit: outs.out === 1 ? 'round' : 'rounds', note: `${outRate}% of rounds played`, suit: 'diamond' });
+  if (player.roundsOut) {
+    records.push({ label: 'Went out', value: player.roundsOut, unit: player.roundsOut === 1 ? 'hand' : 'hands', note: `${outRate}% of hands`, suit: 'diamond' });
   }
   if (player.longestStreak >= 2) {
     records.push({ label: 'Longest streak', value: player.longestStreak, unit: 'wins in a row', suit: 'star' });
@@ -179,163 +159,102 @@ export default function PlayerDetail() {
       : `${player.wins} ${player.wins === 1 ? 'crown' : 'crowns'} in ${player.gamesPlayed} ${player.gamesPlayed === 1 ? 'game' : 'games'}.`;
 
   return (
-    <div className="space-y-10 p-4 md:p-6">
-      <div className="space-y-6">
+    <div className="space-y-10 px-4 pb-10 pt-1 md:px-6">
+      <div>
         {backLink}
-
-        <header className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
+        <header className="mt-2 flex items-center gap-6 md:gap-9">
           <div className="relative shrink-0">
-            {player.wins > 0 && (
-              <Crown size={34} fill="currentColor" className="animate-crown-drop absolute -top-8 left-1/2 z-10 text-gold" />
-            )}
-            <Avatar name={player.name} sizeClass="h-28 w-28 text-5xl rounded-full ring-4 ring-gold/60" />
-            {photoBusy ? (
-              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50">
-                <Loader2 size={24} className="animate-spin text-white" />
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                aria-label={photoUrl ? 'Change photo' : 'Add photo'}
-                className="press absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-fg text-canvas ring-4 ring-canvas"
-              >
-                <Camera size={16} />
-              </button>
-            )}
+            <CourtCard name={player.name} className="text-[14px] md:text-[19px]" />
+            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={photoBusy} aria-label={photoUrl ? 'Change photo' : 'Add a photo'} className="press absolute -bottom-3 -right-3 flex h-12 w-12 items-center justify-center rounded-full bg-fg text-canvas ring-4 ring-canvas">
+              {photoBusy ? <Loader2 size={20} className="animate-spin" /> : <Camera size={20} />}
+            </button>
             <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhotoSelect} className="hidden" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-5xl font-bold leading-none text-fg">{player.name}</h1>
-            <p className="mt-2 text-lg text-fg-soft">{summary}</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
-              {player.currentStreak >= 2 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-heart/15 px-3 py-1 text-sm font-bold text-heart">
-                  <Flame size={14} fill="currentColor" />
-                  {player.currentStreak} wins in a row
-                </span>
-              )}
-              {photoUrl && !photoBusy && (
-                <button
-                  type="button"
-                  onClick={handlePhotoRemove}
-                  className="press inline-flex items-center gap-1 rounded-full bg-surface-sunk px-3 py-1 text-sm font-semibold text-fg-soft"
-                >
-                  <X size={13} />
-                  Remove photo
-                </button>
-              )}
-            </div>
-            {photoError && <p className="mt-2 text-sm font-bold text-heart">{photoError}</p>}
+            <h1 className="font-display text-5xl leading-[0.95] [overflow-wrap:anywhere] md:text-8xl">{player.name}</h1>
+            <p className="mt-2 text-lg">{summary}</p>
+            {player.currentStreak >= 2 && <p className="mt-1 font-bold text-gold-text">{player.currentStreak} wins in a row right now.</p>}
+            {photoUrl && !photoBusy && <button type="button" onClick={() => setRemovingPhoto(true)} className="press mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-soft"><X size={15} />Remove photo</button>}
+            {photoError && <p role="alert" className="mt-2 font-semibold text-[var(--tone-heart)]">{photoError}</p>}
           </div>
         </header>
-
-        <div className="card-elevated grid grid-cols-2 divide-line rounded-3xl bg-surface sm:grid-cols-4 sm:divide-x">
-          <Stat value={player.wins} label={player.wins === 1 ? 'Crown' : 'Crowns'} />
-          <Stat value={`${winRate}%`} label="Win rate" />
-          <Stat value={player.average.toFixed(1)} label="Avg score" />
-          <Stat value={`${outRate}%`} label="Goes out" />
-        </div>
+        <dl className="mt-8 grid grid-cols-2 rounded-3xl bg-surface sm:grid-cols-4">
+          <Stat value={player.wins} label={player.wins === 1 ? 'crown' : 'crowns'} />
+          <Stat value={`${winRate}%`} label="of games won" />
+          <Stat value={player.average.toFixed(1)} label="points a game" />
+          <Stat value={`${outRate}%`} label="of hands gone out" />
+        </dl>
       </div>
 
       <div className="grid gap-10 md:grid-cols-2 md:gap-6">
         {player.history.length >= 2 && (
-          <Section title="Score trend" hint="Final totals, oldest to newest. Tap a dot to see that game.">
+          <Section title="Lately" hint={`${player.history.length > TREND_GAMES ? `Last ${TREND_GAMES} games` : 'Every game'}, higher is better. Gold dots are wins.`}>
             <TrendChart name={player.name} history={player.history} average={player.average} />
           </Section>
         )}
         {placementCounts.length > 1 && (
-          <Section title="Where they finish" hint={`Out of ${player.gamesPlayed} finished games.`}>
-            <div className="card-elevated flex h-[13.5rem] items-end gap-3 rounded-2xl bg-surface p-4">
+          <Section title="Where they finish" hint={`Across ${player.gamesPlayed} games.`}>
+            <ol className="flex h-[12.5rem] items-end gap-3 rounded-3xl bg-surface p-4">
               {Array.from(placementCounts, (c) => c ?? 0).map((count, i) => (
-                <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-                  <span className="font-display text-xl font-bold tabular-nums text-fg">{count}</span>
-                  <div
-                    className={`w-full rounded-t-lg ${i === 0 ? 'bg-gold' : 'bg-fg-soft/25'}`}
-                    style={{ height: `${Math.max(6, (count / maxPlacementCount) * 120)}px` }}
-                  />
-                  <span className="text-xs font-semibold text-fg-soft">{ordinal(i + 1)}</span>
-                </div>
+                <li key={i} className="flex flex-1 flex-col items-center gap-1">
+                  <span className="text-xl font-extrabold tabular-nums">{count}</span>
+                  <span className={`w-full rounded-t-lg ${i === 0 ? 'bg-gold' : 'bg-soft'}`} style={{ height: `${Math.max(4, (count / maxPlacementCount) * 100)}px` }} />
+                  <span className="text-sm font-semibold text-soft">{ordinal(i + 1)}</span>
+                </li>
               ))}
-            </div>
+            </ol>
           </Section>
         )}
       </div>
 
       {rivals.length > 0 && (
-        <Section
-          title="Rivals"
-          hint={toughest ? `Toughest opponent: ${toughest.opponent}, who leads ${toughest.theirs} to ${toughest.mine}.` : 'Wins against each opponent in games they shared.'}
-        >
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {rivals.map((r) => {
-              const tone = r.mine > r.theirs ? 'text-club' : r.mine < r.theirs ? 'text-heart' : 'text-fg-soft';
-              const verdict = r.mine > r.theirs ? 'Leads' : r.mine < r.theirs ? 'Trails' : 'Even';
-              return (
-                <li key={r.opponent}>
-                  <NavLink
-                    to={`/stats/${encodeURIComponent(r.opponent)}`}
-                    viewTransition
-                    className="card-elevated press flex items-center gap-3 rounded-2xl bg-surface p-3"
-                  >
-                    <Avatar name={r.opponent} sizeClass="h-10 w-10 text-sm" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-fg">{r.opponent}</span>
-                      <span className="text-xs text-fg-soft">
-                        {r.games} {r.games === 1 ? 'game' : 'games'} together
-                      </span>
-                    </span>
-                    <span className="text-right">
-                      <span className={`block font-display text-2xl font-bold tabular-nums ${tone}`}>
-                        {r.mine}–{r.theirs}
-                      </span>
-                      <span className={`text-xs font-semibold ${tone}`}>{verdict}</span>
-                    </span>
-                  </NavLink>
-                </li>
-              );
-            })}
+        <Section title="Rivals" hint={toughest ? `${toughest.opponent} is the toughest, ahead ${toughest.theirs} to ${toughest.mine}.` : 'Wins against each person, in games they both played.'}>
+          <ul className="grid overflow-hidden rounded-3xl bg-surface sm:grid-cols-2">
+            {rivals.map((r) => (
+              <li key={r.opponent}>
+                <Link to={`/stats/${encodeURIComponent(r.opponent)}`} viewTransition className="press flex min-h-16 items-center gap-3 px-4 py-2 -outline-offset-4">
+                  <Avatar name={r.opponent} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold leading-tight">{r.opponent}</span>
+                    <span className="text-sm text-soft">{r.mine > r.theirs ? 'Ahead' : r.mine < r.theirs ? 'Behind' : 'Even'} over {r.games} {r.games === 1 ? 'game' : 'games'}</span>
+                  </span>
+                  <span className="text-2xl font-extrabold tabular-nums">{r.mine}–{r.theirs}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </Section>
       )}
 
       {records.length > 0 && (
-        <Section title="Personal records" hint="Tap a card to open the game it happened in.">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {records.map((r, i) => (
-              <RecordCard key={r.label} index={i} who={player.name} {...r} />
-            ))}
-          </div>
+        <Section title="Personal bests and worsts">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {records.map((r) => <li key={r.label}><RecordCard {...r} /></li>)}
+          </ul>
         </Section>
       )}
 
-      <Section title="Game log" hint="Newest first. Tap a game to open it.">
-        <ul className="card-elevated divide-y divide-line rounded-2xl bg-surface">
+      <Section title="Every game">
+        <ul className="overflow-hidden rounded-3xl bg-surface">
           {player.history.map((g) => (
-            <li key={g.gameId}>
-              <NavLink to={`/history/${g.gameId}`} viewTransition className="press flex items-center gap-3 px-4 py-3">
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-bold ${g.won ? 'bg-gold text-on-accent' : 'bg-surface-sunk text-fg-soft'}`}
-                  title={g.won ? 'Won' : `Finished ${ordinal(g.placement)}`}
-                >
-                  {g.won ? <Crown size={16} fill="currentColor" /> : ordinal(g.placement)}
+            <li key={g.gameId} className="border-b border-line last:border-0">
+              <Link to={`/history/${g.gameId}`} viewTransition className="press flex min-h-16 items-center gap-3 px-4 py-2 -outline-offset-4">
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${g.won ? 'bg-gold text-ink' : 'bg-sunk'}`}>
+                  {g.won ? <><CrownPip className="h-5 w-5" /><span className="sr-only">Won</span></> : ordinal(g.placement)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-fg">
-                    With {g.opponentNames.join(', ') || 'nobody'}
-                  </span>
-                  <span className="text-xs text-fg-soft">{formatDate(g.createdAt, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                  <span className="block truncate font-semibold leading-tight">With {g.opponentNames.join(', ') || 'nobody'}</span>
+                  <span className="text-sm text-soft">{formatDate(g.createdAt, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
                 </span>
-                <span className={`font-display text-2xl font-bold tabular-nums ${g.won ? 'text-gold-deep dark:text-gold' : 'text-fg'}`}>
-                  {g.total}
-                </span>
-              </NavLink>
+                <span className="text-2xl font-extrabold tabular-nums">{g.total}</span>
+              </Link>
             </li>
           ))}
         </ul>
       </Section>
 
       {cropImageSrc && <PhotoCropModal imageSrc={cropImageSrc} onCancel={handleCropCancel} onConfirm={handleCropConfirm} />}
+      {removingPhoto && <ConfirmSheet title="Remove this photo?" message="It goes from every device. You can add a new one any time." confirmLabel="Remove" onConfirm={handlePhotoRemove} onClose={() => setRemovingPhoto(false)} />}
     </div>
   );
 }

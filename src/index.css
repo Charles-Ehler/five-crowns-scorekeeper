@@ -1,373 +1,252 @@
 @import "tailwindcss";
 
-/* Dark mode is toggled by adding/removing the `dark` class on <html>,
-   rather than relying purely on prefers-color-scheme, so the in-app toggle works. */
+/* "Court": every player is a court card, every hand has its own room. The
+   live game floods the whole screen with the wild suit's color (--stage), so
+   the table can read the hand from across the room. Outside a game it's
+   aubergine ink and crown gold. See README > Design. */
+
+@font-face {
+  font-family: "Grenze Gotisch";
+  src: url("./fonts/grenze-gotisch-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("./fonts/schibsted-grotesk.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+/* The theme is a class on <html>, so the in-app switch works. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* "Card table, bold": flat color blocks, no glass, glow or gradients.
-   Semantic tokens switch with the theme, so components never need dark:
-   variants for them. Suit colors are the deck's printed colors, tuned so
-   white text passes 4.5:1 on every one except star (yellow), which takes
-   dark text. Seat colors 6 and 7 cover tables of 6-7 players. */
+@theme static {
+  --color-ink: #1e1526;
+  --color-stock: #fdfcfe;
+  --color-gold: #f2ae1c;
+
+  /* Seat and suit blocks. White text passes 4.5:1 on all but star, which
+     takes ink. */
+  --color-spade: #3b3350;
+  --color-heart: #c4213b;
+  --color-diamond: #1f4fc0;
+  --color-club: #12724a;
+  --color-star: #f2ae1c;
+  --color-violet: #8e2f9e;
+  --color-tangerine: #b84a0c;
+
+  /* Display is for words people say out loud: hands, headlines, big names.
+     Never for scores; those stay in the plain face with even-width digits. */
+  --font-display: "Grenze Gotisch", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* tone-*: the same seven colors as thin lines and text on a panel. */
 :root {
-  /* Seat colors 6 and 7 are only referenced from inline styles, so declare
-     them here: Tailwind drops @theme variables no utility class uses. */
-  --color-violet: #6d3bd1;
-  --color-tangerine: #c8550f;
-  --canvas: #eceef2;
+  --canvas: #f1eff5;
   --surface: #ffffff;
-  --surface-sunk: #e3e6eb;
-  --line: #d7dae1;
-  --fg: #111318;
-  --fg-soft: #565c6b;
-  --accent: #f4b400;
-  --on-accent: #111318;
+  --sunk: #e8e4ee;
+  --line: #dad4e3;
+  --fg: #1e1526;
+  --soft: #625871;
+  --gold-text: #855400;
+  --tone-spade: #3b3350;
+  --tone-heart: #c4213b;
+  --tone-diamond: #1f4fc0;
+  --tone-club: #12724a;
+  --tone-star: #b97a00;
+  --tone-violet: #8e2f9e;
+  --tone-tangerine: #b84a0c;
+  --room-shade: 0%;
+  --stage: var(--canvas);
+  --on-stage: var(--fg);
 }
 .dark {
-  --canvas: #0d0e11;
-  --surface: #18191e;
-  --surface-sunk: #101115;
-  --line: #2b2d34;
-  --fg: #f3f4f6;
-  --fg-soft: #a0a5b0;
-  --accent: #f4b400;
-  --on-accent: #111318;
+  --canvas: #150f1c;
+  --surface: #241b2f;
+  --sunk: #33283f;
+  --line: #43364f;
+  --fg: #f5f1f9;
+  --soft: #b6aac4;
+  --gold-text: #f2ae1c;
+  --tone-spade: #a79bc4;
+  --tone-heart: #ff7085;
+  --tone-diamond: #86a8ff;
+  --tone-club: #4fc48d;
+  --tone-star: #f2ae1c;
+  --tone-violet: #dd88ea;
+  --tone-tangerine: #ff9a5c;
+  --room-shade: 38%;
 }
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
-  --color-surface-sunk: var(--surface-sunk);
+  --color-sunk: var(--sunk);
   --color-line: var(--line);
   --color-fg: var(--fg);
-  --color-fg-soft: var(--fg-soft);
-  --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
+  --color-soft: var(--soft);
+  --color-gold-text: var(--gold-text);
+  --color-stage: var(--stage);
+  --color-on-stage: var(--on-stage);
 }
 
-@theme {
-  /* Sapphire table: the deck's real five suit colors (Five Crowns prints
-     hearts red, clubs green, diamonds blue, stars yellow, spades black) on a
-     deep blue card table, with pearl card stock as the light surface. Token
-     names are kept from the earlier theme so every component re-skins. */
-  --color-parchment: #eceef2;
-  --color-parchment-panel: #ffffff;
-  --color-parchment-line: #d7dae1;
-  --color-ink-deep: #0d0e11;
-  --color-ink-panel: #18191e;
-  --color-ink-line: #2b2d34;
-
-  --color-ink: #111318;
-  --color-cream: #f3f4f6;
-  --color-muted: #565c6b;
-  --color-muted-dark: #a0a5b0;
-
-  --color-pearl: #ffffff;
-  --color-gold: #f4b400;
-  --color-gold-bright: #ffd24a;
-  --color-gold-deep: #8a6400;
-
-  --color-spade: #4a5263;
-  --color-heart: #d7263d;
-  --color-diamond: #1e63d6;
-  --color-club: #1b8a4c;
-  --color-star: #f4b400;
-  --color-violet: #6d3bd1;
-  --color-tangerine: #c8550f;
-
-  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Rubik", ui-sans-serif, system-ui, sans-serif;
+/* The room. Set by hooks/useStage.js. */
+html[data-stage] {
+  --on-stage: #fff;
+  --stage: color-mix(in oklab, var(--room), #0d0813 var(--room-shade));
 }
+html[data-stage="star"] { --on-stage: var(--color-ink); --room-shade: 0%; }
+html[data-stage="spade"] { --room: var(--color-spade); }
+html[data-stage="heart"] { --room: var(--color-heart); }
+html[data-stage="diamond"] { --room: var(--color-diamond); }
+html[data-stage="club"] { --room: var(--color-club); }
+html[data-stage="star"] { --room: var(--color-star); }
+html[data-stage="violet"] { --room: var(--color-violet); }
+html[data-stage="tangerine"] { --room: var(--color-tangerine); }
 
-html, body, #root {
-  height: 100%;
-}
-
+html, body, #root { height: 100%; }
 body {
   margin: 0;
   overscroll-behavior-y: contain;
   font-family: var(--font-sans);
+  color: var(--fg);
+  background: var(--stage);
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
+button, a, input { touch-action: manipulation; }
+h1, h2, h3, p { text-wrap: pretty; }
+.room { background: var(--stage); color: var(--on-stage); transition: background-color 700ms var(--ease-out), color 300ms; }
+.font-display { font-weight: 600; letter-spacing: 0; }
 
-button, a {
-  touch-action: manipulation;
-}
-
-/* Soft elevation, a quiet drop shadow plus a hairline border, rather than
-   the hard offset block-shadow of a poster. Dark mode leans on the border
-   more than the shadow, since shadows barely read against a dark panel. */
-.card-elevated {
-  /* Flat: panels separate from the page by tone alone. */
-  border: 0;
-  box-shadow: none;
-}
-
-.press {
-  transition: transform 120ms ease-out;
-}
-.press:active {
-  transform: scale(0.97);
-}
-
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-page-in {
-  animation: page-in 220ms ease-out;
-}
-
-@keyframes pop-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-.animate-pop-in {
-  animation: pop-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* The signature moment: the round's corner-index card turns over to reveal
-   the next wild rank, echoing the one rule that defines Five Crowns, the
-   wild rank climbs a step every round. */
-@keyframes card-flip-in {
-  from {
-    transform: rotateY(-100deg);
-    opacity: 0;
-  }
-  to {
-    transform: rotateY(0deg);
-    opacity: 1;
-  }
-}
-.animate-card-flip {
-  animation: card-flip-in 480ms cubic-bezier(0.34, 1, 0.64, 1);
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-card-flip {
-    animation: none;
-  }
-}
-
-@keyframes confetti-fall {
-  0% {
-    transform: translate(0, -16px) rotate(0deg) scale(0.6);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--drift, 0px), 280px) rotate(var(--spin, 340deg)) scale(1);
-    opacity: 0;
-  }
-}
-.animate-confetti {
-  animation-name: confetti-fall;
-  animation-timing-function: ease-in;
-  animation-fill-mode: forwards;
-}
-
-/* --- Reimagined layer: table atmosphere + interaction motion --- */
-
-@keyframes sheet-up {
-  from {
-    transform: translateY(40px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-.animate-sheet-up {
-  animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes crown-drop {
-  0% {
-    transform: translate(-50%, -40px) rotate(-20deg);
-    opacity: 0;
-  }
-  70% {
-    transform: translate(-50%, 4px) rotate(6deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, 0) rotate(0deg);
-    opacity: 1;
-  }
-}
-.animate-crown-drop {
-  opacity: 0;
-  animation: crown-drop 650ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-/* Race chart lines draw themselves in. pathLength isn't set on the path (it
-   would distort dash maths when the path grows), so use a long dash instead. */
-.race-line {
-  stroke-dasharray: 2000;
-  stroke-dashoffset: 2000;
-  animation: draw-line 900ms ease-out forwards;
-}
-@keyframes draw-line {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Page changes cross-fade natively (View Transitions API); header and nav
-   stay pinned instead of fading with the page. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 200ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-sheet-up,
-  .animate-pop-in,
-  .animate-page-in {
-    animation: none;
-  }
-  .animate-crown-drop {
-    animation: none;
-    opacity: 1;
-  }
-  .race-line {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-}
-
-/* The playing card: the one raised, physical object on the table. Tilt and
-   comes from pointer-driven custom properties. */
-.playing-card {
-  --rx: 0deg;
-  --ry: 0deg;
-  --gx: 30%;
-  --gy: 20%;
-  transform: rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform 180ms ease-out;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 18px -10px rgba(0, 0, 0, 0.5);
-  touch-action: none;
-}
-
-
-@keyframes deal-backdrop {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.animate-deal-backdrop {
-  animation: deal-backdrop 220ms ease-out;
-}
-@keyframes deal-card {
-  0% { transform: translateY(70vh) rotate(-18deg) scale(0.7); }
-  60% { transform: translateY(-12px) rotate(3deg) scale(1.03); }
-  100% { transform: translateY(0) rotate(0) scale(1); }
-}
-.animate-deal-card {
-  animation: deal-card 650ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
-}
-@keyframes deal-text {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.animate-deal-text {
-  opacity: 0;
-  animation: deal-text 380ms ease-out 400ms forwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-deal-card { animation: none; }
-  .animate-deal-text { animation: none; opacity: 1; }
-}
-
-/* Stats dashboard: crowns pop in one by one as the tally loads (the page's
-   single orchestrated moment); record cards are pearl cards on the table. */
-@keyframes crown-pop {
-  0% { transform: scale(0) rotate(-25deg); opacity: 0; }
-  70% { transform: scale(1.25) rotate(6deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
-}
-.animate-crown-pop {
-  opacity: 0;
-  animation: crown-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-.record-card {
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
-  transition: transform 160ms ease-out;
-}
-.record-card:active {
-  transform: scale(0.97);
-}
-@keyframes record-in {
-  from { opacity: 0; transform: translateY(14px) rotate(2deg); }
-  to { opacity: 1; transform: none; }
-}
-.animate-record-in {
-  animation: record-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-crown-pop { animation: none; opacity: 1; }
-  .animate-record-in { animation: none; }
-}
-
-@keyframes crown-breathe {
-  0%, 100% { transform: translateY(0) scale(1); opacity: 0.7; }
-  50% { transform: translateY(-6px) scale(1.08); opacity: 1; }
-}
-.animate-crown-breathe {
-  animation: crown-breathe 1.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-crown-breathe { animation: none; }
-}
-
-/* Visible keyboard focus everywhere (iPad with a keyboard, or accessibility
-   tools). Mouse and touch taps don't trigger :focus-visible on buttons. */
-:where(a, button, input, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-gold);
+/* One focus ring everywhere, drawn in whatever color text is there. */
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid currentColor;
   outline-offset: 2px;
 }
 
-/* Score pad keys: big flat targets (48px+), instant press feedback. */
-.pad-key {
+.press { transition: transform 110ms var(--ease-out); }
+.press:active { transform: scale(0.97); }
+
+/* Buttons: one solid (the thing to do next), one quiet. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border-radius: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 110ms var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; }
+.btn:disabled:active { transform: none; }
+.btn-solid { background: var(--fg); color: var(--canvas); }
+.btn-quiet { background: var(--sunk); color: var(--fg); }
+.btn-danger { background: var(--color-heart); color: #fff; }
+/* On a colored room the solid button is card stock. */
+.btn-stage { background: var(--color-stock); color: var(--color-ink); }
+.btn-ghost { background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; }
+
+/* Score pad keys. */
+.key {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.6rem;
-  background: var(--surface-sunk);
+  border-radius: 0.8rem;
+  background: var(--sunk);
   color: var(--fg);
   font-weight: 700;
-  font-size: 1.05rem;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 90ms ease-out, filter 90ms ease-out;
+  transition: transform 80ms var(--ease-out), opacity 80ms;
 }
-.pad-key:active {
-  transform: scale(0.95);
-  filter: brightness(0.92);
-}
-.pad-key:disabled {
-  opacity: 0.35;
+.key:active { transform: scale(0.93); opacity: 0.75; }
+.key:disabled { opacity: 0.4; transform: none; }
+.key-h { height: 3.4rem; }
+@media (max-height: 700px) { .key-h { height: 2.9rem; } }
+
+/* Cards are the only raised objects in the app. */
+.stock {
+  background: var(--color-stock);
+  color: var(--color-ink);
+  box-shadow: 0 0 0 1px rgb(30 21 38 / 0.12), 0 2px 3px rgb(30 21 38 / 0.14), 0 10px 18px -10px rgb(30 21 38 / 0.45);
 }
 
-/* reCAPTCHA (App Check) badge would cover the bottom tab bar. Hidden, with
-   Google's required notice shown on the New Game screen instead. */
-.grecaptcha-badge {
-  visibility: hidden;
+/* --- Sheets (native <dialog>) --- */
+.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 27rem;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.5rem 1.5rem 0 0;
+  padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  background: var(--surface);
+  color: var(--fg);
 }
+.sheet:focus-visible { outline: none; }
+.sheet::backdrop { background: rgb(21 15 28 / 0.62); }
+.sheet[open] { animation: rise 260ms var(--ease-out); }
+@media (min-width: 640px) {
+  .sheet { margin: auto; border-radius: 1.5rem; }
+}
+
+/* --- Motion. Everything here stops under reduced motion (bottom). --- */
+@keyframes rise { from { transform: translateY(2.5rem); opacity: 0; } }
+.rise { animation: rise 260ms var(--ease-out) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+.page-in { animation: page-in 220ms var(--ease-out); }
+
+/* The new wild card is dealt onto the table when the hand changes. */
+@keyframes dealt {
+  from { transform: translate(60vw, -30vh) rotate(60deg); }
+  to { transform: rotate(7deg); }
+}
+.dealt { transform: rotate(7deg); animation: dealt 620ms cubic-bezier(0.16, 0.9, 0.3, 1) both; }
+
+@keyframes crown-drop {
+  from { transform: translate(-50%, -3rem) rotate(-18deg); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+.crown-drop { animation: crown-drop 620ms cubic-bezier(0.3, 1.3, 0.5, 1) 350ms both; }
+
+@keyframes flip-up { from { transform: rotateY(90deg) scale(0.9); } }
+.flip-up { animation: flip-up 520ms var(--ease-out) both; }
+
+@keyframes confetti {
+  0% { transform: translate(0, -2rem) rotate(0); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(var(--drift), 70vh) rotate(var(--spin)); opacity: 0; }
+}
+.confetti { animation: confetti ease-in both; }
+
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: 1; animation: draw 900ms var(--ease-out) both; }
+
+@keyframes breathe { 50% { transform: translateY(-5px); } }
+.breathe { animation: breathe 1.4s ease-in-out infinite; }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .confetti { display: none; }
+}
+
+/* reCAPTCHA (App Check) badge would cover the bottom tabs. Hidden, with
+   Google's required notice on the New game screen instead. */
+.grecaptcha-badge { visibility: hidden; }

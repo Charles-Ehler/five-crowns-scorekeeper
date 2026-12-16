@@ -1,10 +1,15 @@
-import { computeTotals } from './fiveCrowns.js';
+import { computeTotals, computeWinnerIds } from './fiveCrowns.js';
 
-const CLOSER_MIN_ROUNDS = 11; // roughly one full game's worth of rounds
 const IMPROVED_MIN_GAMES = 4; // need real history before "last 3 vs overall" means anything
 
 export function playerKey(name) {
   return name.trim().toLowerCase();
+}
+
+// Where this player's record and photo are filed. A slash would split the
+// path; every other name keeps the id it has always had.
+export function playerDocId(name) {
+  return playerKey(name).replaceAll('/', '%2F');
 }
 
 function emptyPlayerStat(name) {
@@ -12,12 +17,10 @@ function emptyPlayerStat(name) {
     name,
     gamesPlayed: 0,
     wins: 0,
-    losses: 0,
     gameTotals: [],
     timeline: [], // { createdAtMs, won, total }, chronological, for streaks + most-improved
-    wentOutCount: 0,
+    roundsOut: 0,
     roundsPlayed: 0,
-    bestRound: null,
     worstRound: null,
     bestGame: null,
     worstGame: null,
@@ -67,10 +70,9 @@ function computeImprovement(timeline) {
 export function computeStats(games) {
   const completed = games.filter((g) => g.status === 'complete');
   const perPlayer = new Map();
-  const pairStats = new Map(); // pairKey -> { names: [a,b], games, wins: {name: n}, matches: [] }
+  const pairStats = new Map(); // pairKey -> { names: [a,b], games, wins: {playerKey: n}, matches: [] }
   let bestGame = null;
   let worstGame = null;
-  let bestRound = null;
   let worstRound = null;
   // Biggest gap closed between a player's worst round (relative to the rest
   // of the table that round) and their final placement (relative to the
@@ -80,18 +82,15 @@ export function computeStats(games) {
   for (const game of completed) {
     const totals = computeTotals(game.players, game.rounds);
     const totalValues = Object.values(totals);
-    const lastPlaceTotal = Math.max(...totalValues);
     const lowestTotal = Math.min(...totalValues);
-    const losers = game.players.filter((p) => totals[p.id] === lastPlaceTotal);
-    const isOutrightLoss = game.players.length > 1;
-    const winners = game.players.filter((p) => game.winnerIds?.includes(p.id));
+    const winnerIds = computeWinnerIds(game.players, game.rounds);
     const createdAtMs = timestampMs(game.createdAt);
 
     const roundMinByNumber = new Map();
     for (const round of game.rounds) {
       const scoresThisRound = game.players
-        .filter((p) => !round.scores[p.id]?.filled)
-        .map((p) => round.scores[p.id]?.score)
+        .filter((p) => !round.scores?.[p.id]?.filled)
+        .map((p) => round.scores?.[p.id]?.score)
         .filter((s) => s !== undefined);
       if (scoresThisRound.length) roundMinByNumber.set(round.roundNumber, Math.min(...scoresThisRound));
     }
@@ -101,21 +100,20 @@ export function computeStats(games) {
       if (!perPlayer.has(key)) perPlayer.set(key, emptyPlayerStat(p.name));
       const stat = perPlayer.get(key);
 
-      const won = game.winnerIds?.includes(p.id) ?? false;
+      const won = winnerIds.includes(p.id);
       stat.gamesPlayed += 1;
       stat.gameTotals.push(totals[p.id]);
       stat.timeline.push({ createdAtMs, won, total: totals[p.id] });
       if (won) stat.wins += 1;
-      if (isOutrightLoss && losers.includes(p)) stat.losses += 1;
 
       let worstRoundGap = null;
       for (const round of game.rounds) {
-        const entry = round.scores[p.id];
+        const entry = round.scores?.[p.id];
         // Filled-in rounds (joined late) count toward the total via
         // computeTotals, but weren't played, so they stay out of round stats.
         if (!entry || entry.filled) continue;
         stat.roundsPlayed += 1;
-        if (entry.wentOut) stat.wentOutCount += 1;
+        if (entry.wentOut) stat.roundsOut += 1;
 
         const roundRecord = {
           playerName: p.name,
@@ -124,9 +122,7 @@ export function computeStats(games) {
           roundNumber: round.roundNumber,
           score: entry.score,
         };
-        if (!bestRound || roundRecord.score < bestRound.score) bestRound = roundRecord;
         if (!worstRound || roundRecord.score > worstRound.score) worstRound = roundRecord;
-        if (!stat.bestRound || roundRecord.score < stat.bestRound.score) stat.bestRound = roundRecord;
         if (!stat.worstRound || roundRecord.score > stat.worstRound.score) stat.worstRound = roundRecord;
 
         const roundMin = roundMinByNumber.get(round.roundNumber) ?? entry.score;
@@ -168,7 +164,7 @@ export function computeStats(games) {
     }
 
     // Pairwise record for every two players who shared this game, not just
-    // strict 2-player games, so nemesis/head-to-head work in group games too.
+    // strict 2-player games, so head-to-head works in group games too.
     for (let i = 0; i < game.players.length; i += 1) {
       for (let j = i + 1; j < game.players.length; j += 1) {
         const a = game.players[i];
@@ -179,14 +175,14 @@ export function computeStats(games) {
         }
         const pair = pairStats.get(key);
         pair.games += 1;
-        const aWon = winners.some((w) => w.id === a.id);
-        const bWon = winners.some((w) => w.id === b.id);
+        const aWon = winnerIds.includes(a.id);
+        const bWon = winnerIds.includes(b.id);
         let winnerName = null;
         if (aWon && !bWon) {
-          pair.wins[a.name] = (pair.wins[a.name] ?? 0) + 1;
+          pair.wins[playerKey(a.name)] = (pair.wins[playerKey(a.name)] ?? 0) + 1;
           winnerName = a.name;
         } else if (bWon && !aWon) {
-          pair.wins[b.name] = (pair.wins[b.name] ?? 0) + 1;
+          pair.wins[playerKey(b.name)] = (pair.wins[playerKey(b.name)] ?? 0) + 1;
           winnerName = b.name;
         }
         pair.matches.push({ gameId: game.id, createdAt: game.createdAt, winnerName });
@@ -197,31 +193,17 @@ export function computeStats(games) {
   const players = [...perPlayer.values()].map((stat) => {
     const { longest, current } = computeStreaks(stat.timeline);
 
-    let nemesis = null;
-    for (const pair of pairStats.values()) {
-      const idx = pair.names.findIndex((name) => playerKey(name) === playerKey(stat.name));
-      if (idx === -1) continue;
-      const me = pair.names[idx];
-      const opponent = pair.names[1 - idx];
-      const theirWins = pair.wins[opponent] ?? 0;
-      const myWins = pair.wins[me] ?? 0;
-      if (theirWins > 0 && (!nemesis || theirWins > nemesis.theirWins)) {
-        nemesis = { name: opponent, theirWins, myWins, games: pair.games };
-      }
-    }
-
     return {
       name: stat.name,
       gamesPlayed: stat.gamesPlayed,
       wins: stat.wins,
-      losses: stat.losses,
       average: stat.gameTotals.length ? stat.gameTotals.reduce((sum, t) => sum + t, 0) / stat.gameTotals.length : 0,
       longestStreak: longest,
       currentStreak: current,
-      nemesis,
       improvement: computeImprovement(stat.timeline),
-      wentOutRate: stat.roundsPlayed >= CLOSER_MIN_ROUNDS ? stat.wentOutCount / stat.roundsPlayed : null,
-      bestRound: stat.bestRound,
+      roundsOut: stat.roundsOut,
+      roundsPlayed: stat.roundsPlayed,
+      outRate: stat.roundsPlayed ? stat.roundsOut / stat.roundsPlayed : 0,
       worstRound: stat.worstRound,
       bestGame: stat.bestGame,
       worstGame: stat.worstGame,
@@ -229,28 +211,11 @@ export function computeStats(games) {
     };
   });
 
-  const mostImprovedCandidate = players
-    .filter((p) => p.improvement !== null && p.improvement > 0)
-    .sort((a, b) => b.improvement - a.improvement)[0];
-  const mostImproved = mostImprovedCandidate
-    ? { name: mostImprovedCandidate.name, improvement: mostImprovedCandidate.improvement }
-    : null;
-
-  const closerCandidate = players
-    .filter((p) => p.wentOutRate !== null && p.wentOutRate > 0)
-    .sort((a, b) => b.wentOutRate - a.wentOutRate)[0];
-  const closer = closerCandidate ? { name: closerCandidate.name, rate: closerCandidate.wentOutRate } : null;
-
-  const mostLossesCandidate = players.length ? [...players].sort((a, b) => b.losses - a.losses)[0] : null;
-  const mostLosses = mostLossesCandidate && mostLossesCandidate.losses > 0
-    ? { name: mostLossesCandidate.name, losses: mostLossesCandidate.losses }
-    : null;
-
   const pairs = [...pairStats.values()]
     .map((pair) => ({
       names: pair.names,
       games: pair.games,
-      wins: pair.names.map((name) => ({ name, wins: pair.wins[name] ?? 0 })),
+      wins: pair.names.map((name) => ({ name, wins: pair.wins[playerKey(name)] ?? 0 })),
       matches: [...pair.matches].sort((a, b) => timestampMs(b.createdAt) - timestampMs(a.createdAt)),
     }))
     .sort((a, b) => b.games - a.games);
@@ -260,12 +225,8 @@ export function computeStats(games) {
     pairs,
     bestGame,
     worstGame,
-    bestRound,
     worstRound,
     bestComeback,
-    mostImproved,
-    closer,
-    mostLosses,
     totalGames: completed.length,
   };
 }

@@ -9,8 +9,10 @@
   },
   "scripts": {
     "dev": "vite",
+    "demo": "vite --mode demo --port 5180 --strictPort",
     "build": "vite build",
     "lint": "oxlint",
+    "test": "node --test \"src/**/*.test.mjs\"",
     "preview": "vite preview",
     "predeploy": "vite build",
     "deploy": "gh-pages -d dist"

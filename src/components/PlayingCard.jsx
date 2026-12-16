@@ -1,62 +1,21 @@
-import { useRef } from 'react';
-import { suitForIndex } from '../lib/suits.js';
+import { RANK_INDEX } from '../lib/fiveCrowns.js';
+import { colorVar, suitForRound } from '../lib/suits.js';
+import Pip from './Pip.jsx';
 
-const RANK_INDEX = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const MAX_TILT = 14;
-
-// The round's wild card drawn as a real Five Crowns card: pearl stock, corner
-// indices, a big center pip in the suit's printed color. It tilts toward your
-// finger with a foil glint that follows, and the caller remounts it with
-// key={round} so it flips over when the wild rank climbs.
-export default function PlayingCard({ round, size = 'md' }) {
-  const ref = useRef(null);
-  const suit = suitForIndex(round - 1);
-  const rank = RANK_INDEX[round - 1];
-  const color = `var(--color-${suit.key})`;
-  const dims = size === 'lg' ? 'h-[14rem] w-40 text-[1.4rem]' : 'h-[6.65rem] w-[4.75rem] text-[0.8rem] md:h-[9.1rem] md:w-[6.5rem] md:text-[1.1rem]';
-
-  function handleMove(e) {
-    const el = ref.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    el.style.setProperty('--rx', `${(0.5 - py) * MAX_TILT}deg`);
-    el.style.setProperty('--ry', `${(px - 0.5) * MAX_TILT}deg`);
-    el.style.setProperty('--gx', `${px * 100}%`);
-    el.style.setProperty('--gy', `${py * 100}%`);
-  }
-
-  function handleLeave() {
-    const el = ref.current;
-    if (!el) return;
-    el.style.setProperty('--rx', '0deg');
-    el.style.setProperty('--ry', '0deg');
-  }
-
+// This hand's wild card. Scales from its font size, like CourtCard.
+export default function PlayingCard({ round, className = 'text-[12px]' }) {
+  const suit = suitForRound(round);
+  const index = (
+    <span className="absolute left-[0.5em] top-[0.5em] flex w-[1.8em] flex-col items-center gap-[0.2em] leading-none">
+      <span className="text-[1.9em] font-extrabold tracking-tight" style={{ color: suit === 'star' ? 'var(--color-ink)' : undefined }}>{RANK_INDEX[round - 1]}</span>
+      <Pip suit={suit} className="h-[1.2em] w-[1.2em]" />
+    </span>
+  );
   return (
-    <div className="animate-card-flip shrink-0" style={{ perspective: '700px' }}>
-      <div
-        ref={ref}
-        onPointerMove={handleMove}
-        onPointerLeave={handleLeave}
-        onPointerUp={handleLeave}
-        className={`playing-card relative flex select-none items-center justify-center rounded-[0.6em] bg-pearl ${dims}`}
-        role="img"
-        aria-label={`${rank} of ${suit.key}s`}
-      >
-        <span className="absolute left-[0.45em] top-[0.35em] flex flex-col items-center leading-none" style={{ color }}>
-          <span className="font-display text-[1.6em] font-bold">{rank}</span>
-          <span className="text-[1.05em]">{suit.symbol}</span>
-        </span>
-        <span className="text-[3.6em] leading-none" style={{ color }} aria-hidden="true">
-          {suit.symbol}
-        </span>
-        <span className="absolute bottom-[0.35em] right-[0.45em] flex rotate-180 flex-col items-center leading-none" style={{ color }}>
-          <span className="font-display text-[1.6em] font-bold">{rank}</span>
-          <span className="text-[1.05em]">{suit.symbol}</span>
-        </span>
-      </div>
-    </div>
+    <span aria-hidden="true" className={`stock relative flex h-[11.2em] w-[8em] shrink-0 items-center justify-center rounded-[0.7em] ${className}`} style={{ color: colorVar(suit) }}>
+      {index}
+      <Pip suit={suit} className="h-[4.2em] w-[4.2em]" />
+      <span className="absolute inset-0 rotate-180">{index}</span>
+    </span>
   );
 }

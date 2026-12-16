@@ -1,21 +1,15 @@
-// Five Crowns' five suits, used as the app's player-identity system, real
-// deck suits (spade/heart/diamond/club) plus the game's own 5th suit (star),
-// each with a fixed thematic color, rather than an arbitrary rainbow.
-export const SUITS = [
-  { key: 'spade', symbol: '♠', bg: 'bg-spade' },
-  { key: 'heart', symbol: '♥', bg: 'bg-heart' },
-  { key: 'diamond', symbol: '♦', bg: 'bg-diamond' },
-  { key: 'club', symbol: '♣', bg: 'bg-club' },
-  { key: 'star', symbol: '★', bg: 'bg-star' },
-];
+// Player colors. Five Crowns has five suits; a full table is seven people, so
+// two more pips join in: the crown (violet) and the bell (tangerine, a real
+// suit in German decks). Pips are drawn in components/Pip.jsx, because iPhones
+// can turn the text characters into emoji.
+export const SUITS = ['spade', 'heart', 'diamond', 'club', 'star'];
+export const SEAT_COLORS = ['heart', 'diamond', 'club', 'star', 'spade', 'violet', 'tangerine'];
 
-export function suitForIndex(index) {
-  return SUITS[index % SUITS.length];
+// The suit a hand is dressed in.
+export function suitForRound(round) {
+  return SUITS[(round - 1) % SUITS.length];
 }
 
-// Deterministic hash so the same player name always lands on the same suit
-// everywhere in the app (score entry, history, stats), rather than a suit
-// tied to array position within one specific game's player list.
 function hashString(str) {
   let hash = 0;
   for (let i = 0; i < str.length; i += 1) {
@@ -24,25 +18,21 @@ function hashString(str) {
   return Math.abs(hash);
 }
 
-export function suitForName(name) {
-  const key = name.trim().toLowerCase();
-  if (!key) return SUITS[0];
-  return SUITS[hashString(key) % SUITS.length];
+const homeSeat = (name) => hashString(name.trim().toLowerCase()) % SEAT_COLORS.length;
+
+// The same name always gets the same color, in every game and in stats.
+export function colorForName(name) {
+  return SEAT_COLORS[homeSeat(name)];
 }
 
-// Seat colors for one game: the five suit colors plus two extras, so a full
-// 7-player table never has two players in the same color. Each player keeps
-// their usual (name-hashed) color when it's free, otherwise takes the next
-// free one, so colors stay as stable as possible from game to game.
-export const SEAT_COLORS = ['heart', 'diamond', 'club', 'star', 'spade', 'violet', 'tangerine'];
-const DARK_TEXT = new Set(['star']);
-
+// Colors for one game: everyone keeps their usual color unless someone at the
+// table already has it, then they take the next free one. Goes by player id,
+// not seat order, so colors hold still when the seats turn.
 export function seatColors(players) {
   const taken = new Set();
   const byId = {};
-  for (const p of players) {
-    const key = p.name.trim().toLowerCase();
-    let i = key ? hashString(key) % SEAT_COLORS.length : 0;
+  for (const p of [...players].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    let i = homeSeat(p.name);
     while (taken.has(SEAT_COLORS[i]) && taken.size < SEAT_COLORS.length) i = (i + 1) % SEAT_COLORS.length;
     taken.add(SEAT_COLORS[i]);
     byId[p.id] = SEAT_COLORS[i];
@@ -50,19 +40,6 @@ export function seatColors(players) {
   return byId;
 }
 
-export function colorVar(colorKey) {
-  return `var(--color-${colorKey})`;
-}
-
+export const colorVar = (key) => `var(--color-${key})`;
 // Text that reads on a solid block of this color.
-export function onColor(colorKey) {
-  return DARK_TEXT.has(colorKey) ? '#111318' : '#ffffff';
-}
-
-// Self-check: node src/lib/suits.js
-if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('suits.js')) {
-  const names = ['Charles', 'Cory', 'Jordan', 'Jeff', 'Bob', 'Donna', 'Phil'];
-  const colors = Object.values(seatColors(names.map((name, i) => ({ id: String(i), name }))));
-  if (new Set(colors).size !== 7) throw new Error(`seat colors collide: ${colors}`);
-  console.log('seatColors ok', colors.join(','));
-}
+export const onColorVar = (key) => (key === 'star' ? 'var(--color-ink)' : '#fff');

@@ -1,10 +1,8 @@
-import { TOTAL_ROUNDS } from '../lib/fiveCrowns.js';
-import { colorVar, seatColors } from '../lib/suits.js';
-
-const RANK_INDEX = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+import { RANK_INDEX, TOTAL_ROUNDS } from '../lib/fiveCrowns.js';
+import { seatColors } from '../lib/suits.js';
 const W = 340;
 const H = 190;
-const PAD = { l: 30, r: 64, t: 14, b: 24 };
+const PAD = { l: 28, r: 78, t: 10, b: 24 };
 const LABEL_GAP = 13;
 
 function cumulativeSeries(players, rounds, upToRound) {
@@ -46,13 +44,16 @@ export default function RaceChart({ players, rounds, upToRound }) {
   for (let i = 1; i < labels.length; i += 1) {
     if (labels[i].ly - labels[i - 1].ly < LABEL_GAP) labels[i].ly = labels[i - 1].ly + LABEL_GAP;
   }
+  // Close scores at the bottom would push names onto the axis; lift them all.
+  const spill = Math.max(0, (labels.at(-1)?.ly ?? 0) - (H - PAD.b));
+  labels.forEach((l, i) => { l.ly = Math.max(PAD.t + i * LABEL_GAP, l.ly - spill); });
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Cumulative score by round">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Running totals after ${shownRound} ${shownRound === 1 ? 'hand' : 'hands'}. ${series.map((s) => `${s.player.name} ${s.total}`).join(', ')}`}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} className="stroke-line" strokeDasharray="2 4" />
-          <text x={PAD.l - 6} y={y(t) + 3} textAnchor="end" className="fill-fg-soft text-[9px]">
+          <text x={PAD.l - 6} y={y(t) + 3} textAnchor="end" className="fill-soft text-[11px]">
             {t}
           </text>
         </g>
@@ -63,18 +64,18 @@ export default function RaceChart({ players, rounds, upToRound }) {
           x={x(i + 1)}
           y={H - 6}
           textAnchor="middle"
-          className={`text-[9px] font-bold ${i + 1 <= shownRound ? 'fill-fg' : 'fill-muted/50/50'}`}
+          className={`text-[11px] font-bold ${i + 1 <= shownRound ? 'fill-fg' : 'fill-soft'}`}
         >
           {rank}
         </text>
       ))}
 
       {series.map(({ player, points }) => {
-        const color = colorVar(colors[player.id]);
+        const color = `var(--tone-${colors[player.id]})`;
         const d = points.map((v, r) => `${r === 0 ? 'M' : 'L'}${x(r).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
         return (
           <g key={player.id}>
-            <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" className="race-line" />
+            <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" pathLength="1" className="draw" />
             <circle cx={x(points.length - 1)} cy={y(points[points.length - 1])} r="4" fill={color} className="stroke-surface" strokeWidth="2" />
           </g>
         );
@@ -85,7 +86,7 @@ export default function RaceChart({ players, rounds, upToRound }) {
           key={s.player.id}
           x={x(shownRound) + 8}
           y={s.ly + 3}
-          className="fill-fg text-[10px] font-bold"
+          className="fill-fg text-[12px] font-bold"
         >
           {s.player.name.length > 7 ? `${s.player.name.slice(0, 6)}…` : s.player.name} {s.total}
         </text>

@@ -1,37 +1,29 @@
-import { SUITS } from '../lib/suits.js';
+import { colorVar, SUITS } from '../lib/suits.js';
+import Pip from './Pip.jsx';
 
-// Deterministic spread so the burst looks the same every render.
-const PIECES = Array.from({ length: 36 }, (_, i) => ({
-  id: i,
-  left: 50 + ((i * 37) % 60) - 30,
+// Deterministic spread, so it looks the same every render.
+const PIECES = Array.from({ length: 40 }, (_, i) => ({
+  left: (i * 37) % 100,
   drift: ((i * 53) % 160) - 80,
   spin: ((i * 71) % 540) - 270,
-  delay: (i % 9) * 45,
-  duration: 1100 + (i % 6) * 140,
-  size: 12 + (i % 4) * 4,
+  delay: (i % 10) * 70,
+  duration: 1800 + (i % 6) * 260,
+  size: 14 + (i % 4) * 6,
   suit: SUITS[i % SUITS.length],
 }));
 
-// The deck's own five suits rain down in their printed colors when a game
-// ends. Pure CSS keyframes (.animate-confetti), no library.
+// The deck's five suits rain down when a game ends, each on a scrap of card
+// so it shows on a room of any color.
 export default function ConfettiBurst() {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-72 overflow-hidden" aria-hidden="true">
-      {PIECES.map((piece) => (
+    <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden" aria-hidden="true">
+      {PIECES.map((p, i) => (
         <span
-          key={piece.id}
-          className="animate-confetti absolute top-0 leading-none"
-          style={{
-            left: `${piece.left}%`,
-            color: `var(--color-${piece.suit.key})`,
-            fontSize: `${piece.size}px`,
-            animationDelay: `${piece.delay}ms`,
-            animationDuration: `${piece.duration}ms`,
-            '--drift': `${piece.drift}px`,
-            '--spin': `${piece.spin}deg`,
-          }}
+          key={i}
+          className="confetti absolute top-0 rounded-[3px] bg-stock p-[3px]"
+          style={{ left: `${p.left}%`, color: colorVar(p.suit), fontSize: p.size, animationDelay: `${p.delay}ms`, animationDuration: `${p.duration}ms`, '--drift': `${p.drift}px`, '--spin': `${p.spin}deg` }}
         >
-          {piece.suit.symbol}
+          <Pip suit={p.suit} />
         </span>
       ))}
     </div>

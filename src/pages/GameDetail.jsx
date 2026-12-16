@@ -1,86 +1,74 @@
-import { useEffect, useState } from 'react';
-import { NavLink, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Crown, Pause, Play, Swords, Trash2 } from 'lucide-react';
-import Avatar from '../components/Avatar.jsx';
-import ConfirmDialog from '../components/ConfirmDialog.jsx';
-import DateCard from '../components/DateCard.jsx';
-import Loading from '../components/Loading.jsx';
-import PlayerTotals from '../components/PlayerTotals.jsx';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Pause, Play, Trash2 } from 'lucide-react';
+import CourtCard from '../components/CourtCard.jsx';
+import FinalTable from '../components/FinalTable.jsx';
+import Loading, { Trouble } from '../components/Loading.jsx';
 import RaceChart from '../components/RaceChart.jsx';
 import ScorecardGrid from '../components/ScorecardGrid.jsx';
+import ShareResultButton from '../components/ShareResultButton.jsx';
+import { ConfirmSheet } from '../components/Sheet.jsx';
 import { TOTAL_ROUNDS, wildRankWordForRound } from '../lib/fiveCrowns.js';
-import { formatDate, summarizeGame } from '../lib/gameSummary.js';
+import { formatDate, listNames, summarizeGame } from '../lib/gameSummary.js';
 import { deleteGame, subscribeToGame } from '../lib/games.js';
+import { seatColors } from '../lib/suits.js';
 
 const REPLAY_STEP_MS = 900;
 
-// Scrub or auto-play the game round by round: the race chart grows and the
-// standings re-sort as each round lands. Pure view state, nothing is written.
-function Replay({ game }) {
-  const lastRound = game.rounds.length ? Math.max(...game.rounds.map((r) => r.roundNumber)) : 0;
-  const [round, setRound] = useState(lastRound);
+// Scrub or auto-play the game hand by hand: the race grows and the standings
+// follow. Only a view, nothing is written.
+function Replay({ game, colors }) {
+  const last = Math.max(0, ...game.rounds.map((r) => r.roundNumber));
+  const [round, setRound] = useState(last);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     if (!playing) return undefined;
-    const id = setInterval(() => {
-      setRound((r) => {
-        if (r >= lastRound) {
-          setPlaying(false);
-          return r;
-        }
-        return r + 1;
-      });
-    }, REPLAY_STEP_MS);
-    return () => clearInterval(id);
-  }, [playing, lastRound]);
+    if (round >= last) {
+      setPlaying(false);
+      return undefined;
+    }
+    const id = setTimeout(() => setRound(round + 1), REPLAY_STEP_MS);
+    return () => clearTimeout(id);
+  }, [playing, round, last]);
 
-  function togglePlay() {
-    if (!playing && round >= lastRound) setRound(0);
-    setPlaying((p) => !p);
-  }
-
-  const shownRounds = game.rounds.filter((r) => r.roundNumber <= round);
-
+  const where = round === 0 ? 'Before the first deal' : `After ${wildRankWordForRound(round)}`;
   return (
-    <div className="space-y-4 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0">
-      <div className="card-elevated rounded-2xl bg-surface p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm font-semibold text-fg-soft">Replay</p>
-          <p className="text-xs font-bold text-fg">
-            {round === 0 ? 'Before the deal' : `After ${wildRankWordForRound(round)}, round ${round}`}
-          </p>
+    <div className="grid gap-4 md:grid-cols-2 md:items-start md:gap-6">
+      <section className="rounded-3xl bg-surface p-4">
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-3xl">Replay</h2>
+          <p className="text-sm font-semibold">{where}</p>
         </div>
         <RaceChart players={game.players} rounds={game.rounds} upToRound={round} />
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-3">
           <button
             type="button"
-            onClick={togglePlay}
+            onClick={() => {
+              if (!playing && round >= last) setRound(0);
+              setPlaying(!playing);
+            }}
             aria-label={playing ? 'Pause replay' : 'Play replay'}
-            className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fg text-canvas"
+            className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-fg text-canvas"
           >
-            {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+            {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="ml-0.5" />}
           </button>
           <input
             type="range"
             min={0}
-            max={lastRound}
+            max={last}
             value={round}
             onChange={(e) => {
               setPlaying(false);
               setRound(Number(e.target.value));
             }}
-            aria-label="Replay round"
-            className="flex-1 accent-gold"
+            aria-label="Hand"
+            aria-valuetext={where}
+            className="h-11 min-w-0 flex-1 accent-[var(--fg)]"
           />
         </div>
-      </div>
-      <PlayerTotals
-        players={game.players}
-        rounds={shownRounds}
-        winnerIds={round === lastRound ? (game.winnerIds ?? []) : []}
-        complete={game.status === 'complete' && round === lastRound}
-      />
+      </section>
+      <FinalTable game={{ ...game, rounds: game.rounds.filter((r) => r.roundNumber <= round) }} colors={colors} />
     </div>
   );
 }
@@ -88,123 +76,82 @@ function Replay({ game }) {
 export default function GameDetail() {
   const { gameId } = useParams();
   const [game, setGame] = useState(undefined);
-  const [error, setError] = useState(null);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const navigate = useNavigate();
+  const colors = useMemo(() => (game ? seatColors(game.players) : {}), [game]);
 
   useEffect(() => {
     setGame(undefined);
-    setError(null);
-    return subscribeToGame(gameId, setGame, (err) => setError(err.message));
+    return subscribeToGame(gameId, (next) => setGame(next), () => setFailed(true));
   }, [gameId]);
 
-  if (error) {
-    return <div className="p-4 font-bold text-heart">Couldn't load this game: {error}</div>;
-  }
-
-  if (game === undefined) return <Loading />;
-
+  if (failed) return <Trouble title="This game won’t open" />;
+  if (game === undefined) return <Loading label="Finding that game" />;
   if (game === null) {
     return (
-      <div className="p-4 text-center">
-        <p className="mt-8 text-fg-soft">This game no longer exists.</p>
-        <NavLink to="/history" className="mt-3 inline-block font-bold text-gold-deep dark:text-gold">
-          Back to history
-        </NavLink>
-      </div>
+      <Trouble title="This game is gone" message="It was deleted before it was finished.">
+        <Link to="/history" className="btn btn-solid">Back to History</Link>
+      </Trouble>
     );
   }
 
-  const isComplete = game.status === 'complete';
+  const done = game.status === 'complete';
   const { winners, margin } = summarizeGame(game);
-  const winnerNames = winners.map((w) => w.player.name);
+  const names = listNames(winners.map((w) => w.player.name));
+  let headline = 'Still on the table';
+  if (done) headline = winners.length > 1 ? `${names} shared it` : `${names} won`;
+
+  function remove() {
+    deleteGame(game.id).then(
+      () => navigate('/history', { replace: true }),
+      (err) => {
+        setDeleting(false);
+        setDeleteError(err.message);
+      },
+    );
+  }
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      <NavLink to="/history" viewTransition className="inline-flex items-center gap-1 text-sm font-bold text-fg">
-        <ArrowLeft size={16} />
-        Back to history
-      </NavLink>
-      <header className="flex items-center gap-4 pb-2">
-        <DateCard ts={game.createdAt} size="lg" />
-        {isComplete ? (
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="relative hidden shrink-0 sm:block">
-              <Crown size={22} fill="currentColor" className="absolute -top-4 left-1/2 -translate-x-1/2 text-gold" />
-              <Avatar name={winnerNames[0]} sizeClass="h-16 w-16 text-2xl rounded-full ring-2 ring-gold" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="font-display text-4xl font-bold leading-tight text-fg">
-                {winnerNames.length > 1 ? `${winnerNames.join(' & ')} tied` : `${winnerNames[0]} won`}
-              </h1>
-              <p className="text-fg-soft">
-                {margin !== null ? `By ${margin} ${margin === 1 ? 'point' : 'points'}` : 'A shared crown'}, {formatDate(game.createdAt, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="min-w-0">
-            <h1 className="font-display text-4xl font-bold leading-tight text-fg">Still being played</h1>
-            <p className="text-fg-soft">
-              Round {game.currentRound} of {TOTAL_ROUNDS}, {wildRankWordForRound(game.currentRound)} are wild.
-            </p>
-          </div>
-        )}
+    <div className="space-y-8 px-4 pb-10 pt-1 md:px-6">
+      <Link to="/history" viewTransition className="inline-flex min-h-11 items-center gap-1.5 font-bold"><ArrowLeft size={18} />History</Link>
+      <header className="!mt-2 flex items-center gap-5">
+        {done && <CourtCard name={winners[0].player.name} color={colors[winners[0].player.id]} className="text-[11px] md:text-[14px]" />}
+        <div className="min-w-0">
+          <h1 className="font-display text-5xl leading-[0.95] md:text-7xl">{headline}</h1>
+          <p className="mt-2 text-soft">
+            {done
+              ? `${margin !== null ? `By ${margin} ${margin === 1 ? 'point' : 'points'}. ` : ''}${formatDate(game.createdAt, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`
+              : `Hand ${game.currentRound} of ${TOTAL_ROUNDS}. ${wildRankWordForRound(game.currentRound)} are wild.`}
+          </p>
+        </div>
       </header>
-      {!isComplete && (
-        <NavLink
-          to={`/play/${game.id}`}
-          className="press flex w-full items-center justify-center gap-1.5 rounded-2xl bg-fg py-3 font-display text-base font-bold text-canvas"
-        >
-          <Swords size={18} />
-          Continue game
-        </NavLink>
-      )}
-      {game.rounds.length > 0 ? (
-        <Replay game={game} />
-      ) : (
-        <PlayerTotals players={game.players} rounds={game.rounds} dealerRound={game.currentRound} />
-      )}
-      <section>
-        <h2 className="mb-3 font-display text-2xl font-bold text-fg">Scorecard</h2>
-        <ScorecardGrid players={game.players} rounds={game.rounds} />
-      </section>
+      {done ? <ShareResultButton game={game} className="btn btn-quiet" /> : <Link to={`/play/${game.id}`} className="btn btn-solid w-full sm:w-auto">Continue this game</Link>}
 
-      {/* Deliberately at the bottom of the game's own page, not on every History
-          card: deleting a game permanently removes it from everyone's stats. */}
-      {isComplete ? (
-        <p className="pt-6 text-center text-sm text-fg-soft">Finished games are kept for good, so everyone's stats stay complete.</p>
-      ) : (
-      <div className="pt-6 text-center">
-        <button
-          type="button"
-          onClick={() => setConfirmingDelete(true)}
-          className="press inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-fg-soft hover:bg-heart/10 hover:text-heart"
-        >
-          <Trash2 size={14} />
-          Delete this game
-        </button>
-        {deleteError && <p role="alert" className="mt-2 text-sm font-bold text-heart">Not deleted: {deleteError}</p>}
-      </div>
+      {game.rounds.length > 0 && (
+        <>
+          <Replay game={game} colors={colors} />
+          <section>
+            <h2 className="mb-2 font-display text-3xl">Score sheet</h2>
+            <ScorecardGrid players={game.players} rounds={game.rounds} colors={colors} />
+          </section>
+        </>
       )}
 
-      <ConfirmDialog
-        open={confirmingDelete}
-        title="Delete this game for good?"
-        message="This unfinished game disappears from History on every device. This can't be undone."
-        confirmLabel="Delete game"
-        onCancel={() => setConfirmingDelete(false)}
-        onConfirm={async () => {
-          try {
-            await deleteGame(game.id);
-            navigate('/history', { replace: true });
-          } catch (err) {
-            setConfirmingDelete(false);
-            setDeleteError(err?.message ?? 'Could not delete');
-          }
-        }}
-      />
+      {done ? (
+        <p className="text-sm text-soft">
+          Finished games are kept for good. Score wrong?{' '}
+          <Link to={`/play/${game.id}`} className="inline-flex min-h-11 items-center font-bold text-fg underline underline-offset-4">Fix a hand</Link>
+        </p>
+      ) : (
+        <div>
+          <button type="button" onClick={() => setDeleting(true)} className="btn btn-quiet"><Trash2 size={18} />Delete this game</button>
+          {deleteError && <p role="alert" className="mt-2 font-semibold text-[var(--tone-heart)]">Not deleted: {deleteError}.</p>}
+        </div>
+      )}
+
+      {deleting && <ConfirmSheet title="Delete this game?" message="It disappears from every device. This can’t be undone." confirmLabel="Delete" onClose={() => setDeleting(false)} onConfirm={remove} />}
     </div>
   );
 }

@@ -1,24 +1,12 @@
-// Simple inline SVG illustration (a fanned hand of cards), no image
-// assets, just a handful of paths, used for empty History/Stats states.
-function CardsIllustration() {
-  return (
-    <svg width="120" height="96" viewBox="0 0 120 96" fill="none" aria-hidden="true">
-      <rect x="18" y="18" width="56" height="72" rx="6" transform="rotate(-10 18 18)" className="fill-heart/25 stroke-heart/40" strokeWidth="1.5" />
-      <rect x="34" y="10" width="56" height="72" rx="6" transform="rotate(8 34 10)" className="fill-spade/25 stroke-spade/40" strokeWidth="1.5" />
-      <rect x="30" y="14" width="56" height="72" rx="6" className="fill-surface stroke-gold" strokeWidth="2" />
-      <text x="58" y="58" textAnchor="middle" fontSize="28" className="fill-gold" fontFamily="Outfit, sans-serif" fontWeight="700">
-        ?
-      </text>
-    </svg>
-  );
-}
+import CardFan from './CardFan.jsx';
 
-export default function EmptyState({ title, message }) {
+export default function EmptyState({ title, message, children }) {
   return (
-    <div className="flex flex-col items-center gap-3 p-10 text-center">
-      <CardsIllustration />
-      <p className="font-display text-lg text-fg">{title}</p>
-      {message && <p className="max-w-xs text-sm text-fg-soft">{message}</p>}
+    <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+      <CardFan />
+      <h1 className="font-display text-4xl">{title}</h1>
+      {message && <p className="max-w-xs text-soft">{message}</p>}
+      {children}
     </div>
   );
 }

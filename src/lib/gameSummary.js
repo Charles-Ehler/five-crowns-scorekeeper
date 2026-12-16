@@ -22,27 +22,6 @@ export function summarizeGame(game) {
   };
 }
 
-// Rounds gone out and rounds played per player (keyed by lowercased name)
-// across finished games. stats.js only exposes a rate once someone has a full
-// game of rounds, the dashboard and player pages want it for everyone.
-export function outRates(completed) {
-  const counts = new Map();
-  for (const game of completed) {
-    for (const p of game.players) {
-      const key = p.name.trim().toLowerCase();
-      const c = counts.get(key) ?? { out: 0, rounds: 0 };
-      for (const round of game.rounds) {
-        const entry = round.scores[p.id];
-        if (!entry || entry.filled) continue;
-        c.rounds += 1;
-        if (entry.wentOut) c.out += 1;
-      }
-      counts.set(key, c);
-    }
-  }
-  return counts;
-}
-
 export function timestampMs(ts) {
   return ts?.toMillis ? ts.toMillis() : 0;
 }
@@ -51,17 +30,7 @@ export function formatDate(ts, options = { month: 'short', day: 'numeric', year:
   return ts?.toDate ? ts.toDate().toLocaleDateString(undefined, options) : '';
 }
 
-// Self-check: run `node src/lib/gameSummary.js` to verify ties and margins.
-if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('gameSummary.js')) {
-  const assert = (await import('node:assert')).default;
-  const game = {
-    players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }],
-    rounds: [{ roundNumber: 1, scores: { a: { score: 5 }, b: { score: 5 }, c: { score: 20 } } }],
-  };
-  const s = summarizeGame(game);
-  assert.deepEqual(s.ranked.map((r) => r.place), [1, 1, 3]);
-  assert.equal(s.winners.length, 2);
-  assert.equal(s.margin, 15);
-  assert.equal(summarizeGame({ ...game, players: game.players.slice(0, 2) }).margin, null);
-  console.log('gameSummary ok');
+export function listNames(names) {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
