@@ -1,3 +1,4 @@
+import { RANK_INDEX } from './fiveCrowns.js';
 import { listNames, summarizeGame } from './gameSummary.js';
 import { flagOf } from './story.js';
 import { seatColors } from './suits.js';
@@ -62,6 +63,7 @@ export async function generateShareImage(game, photos = {}) {
   flagOf(game).forEach((s, i) => {
     ctx.fillStyle = s ? paint(s.color) : '#ecebee';
     ctx.fillRect((i * W) / 11, top - FLAG, W / 11 + 1, FLAG);
+    write(RANK_INDEX[i], ((i + 0.5) * W) / 11, top - 20, `800 44px ${SANS}`, s ? textOn(s.color) : INK, 'center');
   });
   ranked.forEach(({ player, total, place }, i) => {
     const y = top + ROW * i + 6;
