@@ -5,7 +5,7 @@ export default function EmptyState({ title, message, children }) {
     <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
       <CardFan />
       <h1 className="font-display text-3xl">{title}</h1>
-      {message && <p className="max-w-xs text-soft">{message}</p>}
+      {message && <p className="max-w-xs">{message}</p>}
       {children}
     </div>
   );

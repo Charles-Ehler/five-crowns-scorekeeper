@@ -115,7 +115,8 @@ export const newGameId = createPlayerId;
 export async function createGame(id, playerNames, { practice = false } = {}) {
   const names = playerNames.map(cleanName);
   if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) throw new Error('Each player needs a different name');
-  const game = { players: names.map((name) => ({ id: createPlayerId(), name })), rounds: [], currentRound: 1, status: 'in_progress', winnerIds: [], completedAt: null };
+  // Ids start with the seat so colors match the ones shown on New Game.
+  const game = { players: names.map((name, i) => ({ id: `${i}-${createPlayerId()}`, name })), rounds: [], currentRound: 1, status: 'in_progress', winnerIds: [], completedAt: null };
   if (practice) {
     const practiceId = `${PRACTICE_PREFIX}${id}`;
     writePractice({ id: practiceId, ...game, createdAt: Date.now(), updatedAt: Date.now() });

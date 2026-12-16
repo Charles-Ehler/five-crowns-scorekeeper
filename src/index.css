@@ -97,6 +97,7 @@ html[data-stage] {
   --stage: color-mix(in oklab, var(--room), #0d0813 var(--room-shade));
 }
 html[data-stage="star"] { --on-stage: var(--color-ink); --room-shade: 0%; --shade: rgb(0 0 0 / 0.13); }
+html.dark[data-stage="star"] { --room-shade: 18%; }
 html[data-stage="spade"] { --room: var(--color-spade); }
 html[data-stage="heart"] { --room: var(--color-heart); }
 html[data-stage="diamond"] { --room: var(--color-diamond); }
@@ -150,6 +151,7 @@ h1, h2, h3, p { text-wrap: pretty; }
 .btn-danger { background: var(--color-heart); color: #fff; }
 /* On a colored room the solid button is card stock. */
 .btn-stage { background: var(--color-stock); color: var(--color-ink); }
+html[data-stage="star"] .btn-stage { background: var(--color-ink); color: #fff; } /* white is weak on gold */
 /* Darker than the room, not lighter: white text on a lightened room fails. */
 .btn-ghost { background: var(--shade); color: inherit; }
 

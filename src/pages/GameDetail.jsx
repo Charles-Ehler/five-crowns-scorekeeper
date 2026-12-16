@@ -130,7 +130,7 @@ export default function GameDetail() {
           <h1 className="font-display text-5xl leading-[0.95] [overflow-wrap:anywhere] md:text-7xl">{headline}</h1>
           <p className="mt-2 text-lg leading-snug">
             {done
-              ? `${margin !== null ? `By ${margin} ${margin === 1 ? 'point' : 'points'}. ` : ''}${formatDate(game.createdAt, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`
+              ? `${margin !== null && winners.length === 1 ? `By ${margin} ${margin === 1 ? 'point' : 'points'}. ` : ''}${formatDate(game.createdAt, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`
               : `Hand ${game.currentRound} of ${TOTAL_ROUNDS}. ${wildRankWordForRound(game.currentRound)} are wild.`}
           </p>
         </div>

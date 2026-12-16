@@ -30,7 +30,7 @@ export function TableMenu({ game, onPick, onShare, onNewGame, onEndPractice, onC
       <div className="space-y-1">
         <Row icon={UserPlus} label="Add a player" hint={full ? 'The table is full' : null} disabled={full} onClick={() => onPick('add')} />
         <Row icon={UserMinus} label="Someone’s leaving" hint={few ? 'A game needs two players' : null} disabled={few} onClick={() => onPick('remove')} />
-        {last > 0 && <Row icon={Undo2} label={`Undo ${wildRankWordForRound(last)}`} hint="To fix one score, tap that hand’s card instead" onClick={() => onPick('undo')} />}
+        {last > 0 && <Row icon={Undo2} label={`Undo ${wildRankWordForRound(last)}`} hint="To fix one score, tap that hand’s stripe instead" onClick={() => onPick('undo')} />}
         {!practice && <Row icon={Share2} label="Share this game" hint="Anyone with the link can follow along and score" onClick={onShare} />}
         <Row icon={Spade} label="Start another game" hint={practice ? null : 'This one stays in History'} onClick={onNewGame} />
         {practice && <Row icon={LogOut} label="End practice" onClick={onEndPractice} />}

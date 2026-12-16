@@ -41,7 +41,7 @@ function GameRow({ game, highlight }) {
         <Flag game={game} className="h-20 md:h-24" />
         <span className="mt-2 flex items-baseline justify-between gap-3">
           <span className="min-w-0 font-display text-2xl leading-tight">
-            {names} {winners.length > 1 ? 'shared it' : 'won'}{margin !== null && ` by ${margin}`}
+            {names} {winners.length > 1 ? 'shared it' : `won${margin !== null ? ` by ${margin}` : ''}`}
           </span>
           <span className="shrink-0 font-semibold text-soft">{formatDate(game.createdAt, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
         </span>

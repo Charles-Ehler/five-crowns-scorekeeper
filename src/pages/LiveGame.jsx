@@ -64,7 +64,7 @@ function Game({ gameId }) {
   // The curtain is for whoever was here when the last hand went in, not for
   // anyone opening an old result.
   const [playedHere, setPlayedHere] = useState(false);
-  if (status === 'in_progress' && !playedHere) setPlayedHere(true);
+  if (status === 'in_progress' && live && !playedHere) setPlayedHere(true);
 
   if (failed) return <Trouble title="This game won’t open" />;
   if (game === undefined) return <Loading label="Finding your seats" />;
@@ -216,7 +216,7 @@ function Table({ game, live }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className={`wrap ${lowPhone ? 'space-y-3.5' : 'space-y-5'} pt-1 md:space-y-6 short:!space-y-2 md:pb-8 ${scoring ? 'pb-[26rem]' : race ? 'pb-8' : 'pb-28'}`}>
+      <div className={`wrap ${lowPhone ? 'space-y-3' : 'space-y-5'} pt-1 md:space-y-6 short:!space-y-2 md:pb-8 ${scoring ? 'pb-[26rem]' : game.rounds.length ? 'pb-8' : 'pb-28'}`}>
       {!scoring && (
         <Notes practice={practice} live={live}>
           <button type="button" onClick={() => save(randomScores(game))} disabled={saving} className="press min-h-11 px-2 font-bold underline underline-offset-4">Deal a random hand</button>
@@ -345,8 +345,9 @@ function Finished({ game, live, curtain }) {
   return (
     <div className="flex flex-1 flex-col">
       {curtain && <Curtain game={game} />}
-      <div className="wrap space-y-6 pb-10 pt-1">
+      <div className="wrap pb-10 pt-1">
       <Notes practice={isPracticeGame(game.id)} live={live} />
+      <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-2 lg:gap-14">
       <section className="flex flex-col items-center text-center">
         <div className="mt-12 flex flex-wrap justify-center gap-5">
           {winners.map((w) => (
@@ -362,16 +363,17 @@ function Finished({ game, live, curtain }) {
         <p className="mt-3 text-lg">
           {winners[0].total} points{margin !== null && `, ${margin} ahead`}
         </p>
-        <div className="edge mt-6 flex w-full max-w-xl rounded-[0.3rem]"><Flag game={game} className="h-14 md:h-20" /></div>
-        <div className="mt-6 grid w-full max-w-md grid-cols-2 gap-3">
+      </section>
+      <section className="mx-auto w-full max-w-xl">
+        <div className="edge flex w-full max-w-xl rounded-[0.3rem]"><Flag game={game} className="h-14 md:h-20" /></div>
+        <div className="mx-auto mb-7 mt-6 grid w-full max-w-md grid-cols-2 gap-3">
           <Link to="/play/new" state={{ names: rematch }} className="btn btn-stage">Deal again</Link>
           <ShareResultButton game={game} />
         </div>
-      </section>
-      <section className="mx-auto max-w-xl">
         <h2 className="sr-only">Final table</h2>
         <FinalTable game={game} colors={colors} />
       </section>
+      </div>
       </div>
       <div className="paper">
         <div className="wrap grid grid-cols-1 gap-10 py-8 md:grid-cols-2">

@@ -12,7 +12,7 @@ import { cleanName, MAX_PLAYERS, MIN_PLAYERS, wildRankWordForRound } from '../li
 import { timestampMs } from '../lib/gameSummary.js';
 import { createGame, MAX_NAME_LENGTH, newGameId } from '../lib/games.js';
 import { playerKey } from '../lib/stats.js';
-import { colorForName, colorVar, onColorVar, suitForRound } from '../lib/suits.js';
+import { colorVar, onColorVar, seatColors, suitForRound } from '../lib/suits.js';
 
 const RECENT = 12;
 const ACTIVE_MS = 12 * 60 * 60 * 1000;
@@ -48,7 +48,7 @@ function LiveNow({ games }) {
 
 export default function NewGame() {
   const navigate = useNavigate();
-  useStage('spade');
+  useStage('star');
   const { data: games } = useGames();
   const { data: players, error: playersError } = usePlayers();
   // A rematch arrives with everyone already seated.
@@ -63,6 +63,7 @@ export default function NewGame() {
 
   const recent = (players ?? []).slice(0, RECENT);
   const seatOf = (name) => names.findIndex((n) => playerKey(n) === playerKey(name));
+  const colors = seatColors(names.map((name, i) => ({ id: `${i}-`, name })));
   const full = names.length >= MAX_PLAYERS;
   const canStart = names.length >= MIN_PLAYERS;
   const lastGame = games?.find((g) => g.status === 'complete');
@@ -121,7 +122,7 @@ export default function NewGame() {
     <div className="wrap space-y-8 pb-32 pt-2 md:pb-10">
       <LiveNow games={games} />
 
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_21.25rem] md:items-start lg:grid-cols-[minmax(0,1fr)_23rem]">
         <section>
           <h1 className="font-display text-5xl leading-none md:text-7xl">Who’s playing?</h1>
           <p className="mt-2 text-lg">Tap people in the order they’re sitting.</p>
@@ -172,7 +173,7 @@ export default function NewGame() {
           ) : (
             <div className="mt-2"><Cascade label="Deal order">
               {names.map((name, i) => (
-                <CascadeCard compact key={playerKey(name)} name={name} color={colorForName(name)} note={i === 0 && 'Deals first'}>
+                <CascadeCard compact key={playerKey(name)} name={name} color={colors[`${i}-`]} note={i === 0 && 'Deals first'}>
                   <span className="flex">
                     <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${name} up`} className="press flex h-11 w-10 items-center justify-center disabled:opacity-25"><ArrowUp size={18} /></button>
                     <button type="button" onClick={() => move(i, 1)} disabled={i === names.length - 1} aria-label={`Move ${name} down`} className="press flex h-11 w-10 items-center justify-center disabled:opacity-25"><ArrowDown size={18} /></button>

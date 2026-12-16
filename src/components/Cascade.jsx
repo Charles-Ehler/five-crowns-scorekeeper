@@ -21,7 +21,7 @@ export function CascadeCard({ name, color, on, tight, dense, compact, place, not
           <span style={on ? { color: colorVar(color) } : undefined}><Pip suit={color} className={tight || dense ? 'h-5 w-5' : 'h-7 w-7'} /></span>
         </Photo>
         <span className="min-w-0 flex-1">
-          <span className={`font-extrabold ${tight || dense ? 'block truncate' : 'line-clamp-2 break-words'} leading-tight ${tight || dense || compact ? 'text-xl' : 'text-2xl md:text-3xl'}`}>{name}</span>
+          <span className={`font-extrabold ${tight || dense ? 'block truncate' : 'line-clamp-2 break-words'} leading-tight ${tight || dense ? 'text-xl' : compact ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'}`}>{name}</span>
           {!tight && note && <span className={`block truncate font-semibold ${dense ? 'text-sm leading-tight' : 'leading-snug'}`}>{note}</span>}
         </span>
         {children}

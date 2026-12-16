@@ -134,7 +134,7 @@ export default function Stats() {
             {stats.totalGames} {stats.totalGames === 1 ? 'game' : 'games'}{completed[0].createdAt ? ` since ${formatDate(completed[0].createdAt)}` : ''}. The last was {formatRelativeDate(last.createdAt) || 'a while ago'}.
           </p>
           <Link to={`/history/${last.id}`} viewTransition className="inline-flex min-h-11 items-center text-lg font-bold leading-snug underline underline-offset-4">
-            {listNames(champs)} won it{margin !== null && ` by ${margin}`}{champs.length === 1 && streak >= 2 && `, ${streak} in a row now`}
+            {listNames(champs)} {champs.length > 1 ? 'shared it' : 'won it'}{champs.length === 1 && margin !== null && ` by ${margin}`}{champs.length === 1 && streak >= 2 && `, ${streak} in a row now`}
           </Link>
         </div>
       </header>

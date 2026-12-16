@@ -7,7 +7,7 @@ const LABEL = { idle: 'Share picture', busy: 'Drawing…', copied: 'Picture copi
 
 // A picture of the result for the group chat: the phone's own share sheet
 // when there is one, otherwise the clipboard, otherwise a download.
-export default function ShareResultButton({ game, className = 'btn btn-ghost' }) {
+export default function ShareResultButton({ game, className = 'btn btn-ghost !px-3' }) {
   const [status, setStatus] = useState('idle');
   const photos = useGamePhotos(game);
 

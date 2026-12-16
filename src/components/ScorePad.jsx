@@ -83,7 +83,7 @@ export default function ScorePad({ hand, players, colors, round, saveLabel = 'Sa
         <h2 className="mb-3 font-display text-2xl leading-none">Who went out?</h2>
         <div className="grid grid-cols-2 gap-2">
           {players.map((p) => (
-            <Key key={p.id} onPress={() => hand.goOut(p.id)} className="min-h-16 !justify-start gap-2.5 px-3 py-2 text-left text-xl" style={{ background: colorVar(colors[p.id]), color: onColorVar(colors[p.id]) }}>
+            <Key key={p.id} onPress={() => hand.goOut(p.id)} className="min-h-16 md:min-h-20 !justify-start gap-2.5 px-3 py-2 text-left text-xl" style={{ background: colorVar(colors[p.id]), color: onColorVar(colors[p.id]) }}>
               <Pip suit={colors[p.id]} className="h-6 w-6" />
               <span className="min-w-0 truncate">{p.name}</span>
             </Key>
@@ -120,7 +120,7 @@ export default function ScorePad({ hand, players, colors, round, saveLabel = 'Sa
         <Pip suit={colors[active.id]} className="h-7 w-7" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-2xl font-extrabold leading-tight">{active.name}</p>
-          <p className={`truncate text-sm font-semibold ${doubtful ? 'rounded bg-stock px-1.5 text-ink' : ''}`}>{note}</p>
+          <p className={`break-words text-sm font-semibold ${doubtful ? 'rounded bg-stock px-1.5 text-ink' : ''}`}>{note}</p>
         </div>
         <output className="text-5xl font-extrabold leading-none tabular-nums">
           {entry.wentOut ? 'Out' : entry.score || <span className="opacity-40">0</span>}
